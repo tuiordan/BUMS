@@ -1,0 +1,133 @@
+/* RepRight - architectural design pages.
+   Matches the existing dark / lime theme (#0B0F14, #171C23, #A3E635). */
+:root {
+    --rr-bg: #0B0F14;
+    --rr-panel: #171C23;
+    --rr-panel-2: #1E252E;
+    --rr-border: #2F3946;
+    --rr-text: #E6EDF3;
+    --rr-muted: #9AA7B4;
+    --rr-lime: #A3E635;
+    --rr-cyan: #38BDF8;
+    --rr-amber: #FBBF24;
+    --rr-violet: #A78BFA;
+}
+
+body {
+    background-color: var(--rr-bg);
+    color: var(--rr-text);
+    font-family: Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+}
+
+main { padding-bottom: 4rem; }
+
+h1, h2, h3, h4 { letter-spacing: -0.01em; }
+h2 { font-size: 1.55rem; margin-top: 3rem; margin-bottom: 1rem; }
+h3 { font-size: 1.15rem; margin-top: 2rem; margin-bottom: .6rem; color: var(--rr-lime); }
+
+p, li { max-width: 78ch; }
+.text-muted-rr, .lead-rr { color: var(--rr-muted); }
+.lead-rr { font-size: 1.1rem; max-width: 70ch; }
+
+a { color: var(--rr-lime); }
+a:hover { color: #c6f36a; }
+
+.crumb { font-size: .9rem; color: var(--rr-muted); }
+.crumb a { color: var(--rr-muted); }
+
+/* diagram frame */
+.diagram {
+    background: var(--rr-bg);
+    border: 1px solid var(--rr-border);
+    border-radius: 12px;
+    padding: 1rem;
+    overflow-x: auto;
+}
+.diagram svg { display: block; margin: 0 auto; min-width: 640px; }
+.diagram-actions { margin-top: .6rem; font-size: .9rem; color: var(--rr-muted); }
+
+/* cards on the index page */
+.doc-card {
+    background: var(--rr-panel);
+    border: 1px solid var(--rr-border);
+    border-radius: 12px;
+    padding: 1.4rem;
+    height: 100%;
+    transition: border-color .15s ease, transform .15s ease;
+    color: var(--rr-text);
+    text-decoration: none;
+    display: block;
+}
+.doc-card:hover { border-color: var(--rr-lime); transform: translateY(-2px); color: var(--rr-text); }
+.doc-card h3 { margin: .2rem 0 .5rem; color: var(--rr-text); font-size: 1.15rem; }
+.doc-card p { color: var(--rr-muted); font-size: .93rem; margin-bottom: .8rem; }
+.doc-card .req { font-size: .8rem; color: var(--rr-lime); }
+
+/* tables */
+.arch-table {
+    --bs-table-bg: var(--rr-panel);
+    --bs-table-border-color: var(--rr-border);
+    --bs-table-color: var(--rr-text);
+    font-size: .93rem;
+    border-color: var(--rr-border);
+}
+.arch-table thead th {
+    background: var(--rr-panel-2);
+    color: var(--rr-lime);
+    font-weight: 600;
+    white-space: nowrap;
+}
+.arch-table td, .arch-table th { padding: .7rem .8rem; }
+.arch-table td:first-child { font-weight: 600; }
+.table-wrap { overflow-x: auto; border-radius: 10px; }
+
+/* callouts */
+.callout {
+    background: var(--rr-panel);
+    border-left: 4px solid var(--rr-lime);
+    border-radius: 6px;
+    padding: 1rem 1.2rem;
+    margin: 1.4rem 0;
+}
+.callout.warn { border-left-color: var(--rr-amber); }
+.callout strong:first-child { color: var(--rr-lime); }
+.callout.warn strong:first-child { color: var(--rr-amber); }
+
+code, pre {
+    color: #d7e3ee;
+    font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+}
+code { background: var(--rr-panel-2); padding: .1rem .35rem; border-radius: 4px; font-size: .88em; }
+pre {
+    background: var(--rr-panel);
+    border: 1px solid var(--rr-border);
+    border-radius: 8px;
+    padding: 1rem;
+    overflow-x: auto;
+    font-size: .85rem;
+}
+pre code { background: none; padding: 0; }
+
+.pill {
+    display: inline-block;
+    font-size: .75rem;
+    padding: .1rem .55rem;
+    border-radius: 999px;
+    border: 1px solid var(--rr-border);
+    color: var(--rr-muted);
+    margin-right: .25rem;
+}
+.pill.mvp { border-color: var(--rr-lime); color: var(--rr-lime); }
+
+.page-nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 3rem;
+    flex-wrap: wrap;
+}
+
+@media print {
+    body { background: #fff; color: #000; }
+}

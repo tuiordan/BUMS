@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RepRight | Architectural Design</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="css/arch.css">
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-sm navbar-dark sticky-top" style="background-color: #0B0F14;">
+        <div class="container">
+            <a class="navbar-brand" href="../index.html">
+                <img src="../img/RepRight-text-icon-logo.png" alt="RepRight logo" width="130" class="img-fluid">
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMenu"
+                    aria-controls="navbarMenu" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarMenu">
+                <ul class="navbar-nav ms-auto align-items-sm-center">
+                    <li class="nav-item ms-sm-3"><a class="nav-link" href="../index.html">Home</a></li>
+                    <li class="nav-item ms-sm-3"><a class="nav-link" href="../design_artifacts.html">Design Artifacts</a></li>
+                    <li class="nav-item ms-sm-3"><a class="nav-link active" href="index.html">Architecture</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+    <main>
+        <section class="py-5">
+            <div class="container">
+                
+                
+    <p class="fw-bold mb-1" style="color:#A3E635;">Software Engineering Assignment 3</p>
+    <h1 class="display-6 fw-bold">Architectural Design</h1>
+    <p class="lead-rr">RepRight analyzes workout movements and gives understandable form feedback. This section documents how the system is organized, how its parts are distributed and communicate, and which technologies it uses.</p><div class="row g-4 mt-2"><div class="col-md-6 col-lg-4"><a class="doc-card" href="layered_architecture.html"><i class="bi bi-layers fs-2" style="color:#A3E635;"></i><h3>Layered Model</h3><p>Five layers with components and cross-cutting concerns.</p><span class="req">Layered model (Sommerville 4.6, 4.10, 4.11)</span></a></div><div class="col-md-6 col-lg-4"><a class="doc-card" href="design_principles.html"><i class="bi bi-list-check fs-2" style="color:#A3E635;"></i><h3>Design Principles</h3><p>Component relationships (Figure 4.7) and fifteen design principles.</p><span class="req">Design principles (Table / Figure 4.7)</span></a></div><div class="col-md-6 col-lg-4"><a class="doc-card" href="distribution_architecture.html"><i class="bi bi-diagram-3 fs-2" style="color:#A3E635;"></i><h3>Distribution Architecture</h3><p>Android clients, load balancer, application servers and data servers.</p><span class="req">Distribution block drawing (4.12, 4.14, 4.15)</span></a></div><div class="col-md-6 col-lg-4"><a class="doc-card" href="technology_choices.html"><i class="bi bi-cpu fs-2" style="color:#A3E635;"></i><h3>Technology Choices</h3><p>Database, delivery and server platform, open source, dev tools, AWS services.</p><span class="req">Technology narrative</span></a></div><div class="col-md-6 col-lg-4"><a class="doc-card" href="containerization.html"><i class="bi bi-box-seam fs-2" style="color:#A3E635;"></i><h3>Containerization</h3><p>Docker images on AWS ECS Fargate, scaling and deployment flow.</p><span class="req">Containerization diagram (5.2 / 5.3)</span></a></div><div class="col-md-6 col-lg-4"><a class="doc-card" href="component_interactions.html"><i class="bi bi-arrow-left-right fs-2" style="color:#A3E635;"></i><h3>Component Interactions</h3><p>Hybrid monolith plus two services, with a numbered walkthrough.</p><span class="req">Component interaction diagram (6.5)</span></a></div></div><h2>Architecture at a glance</h2><div class="table-wrap "><table class="table arch-table table-bordered align-top mb-0"><thead><tr><th>Aspect</th><th>Decision</th></tr></thead><tbody><tr><td>Architecture style</td><td>Multi-tier client-server, containerized. Modular-monolith Core API plus Analysis and Media services; RabbitMQ for video events.</td></tr><tr><td>Client</td><td>Native Android app in Java; MediaPipe Pose Landmarker extracts body landmarks on the phone.</td></tr><tr><td>Backend</td><td>Java 21, Spring Boot, Spring Security, Spring Data JPA.</td></tr><tr><td>Database</td><td>MySQL 8 on AWS RDS, multi-tenant (shared schema, tenant_id on every table, enforced in the data layer).</td></tr><tr><td>Other stores</td><td>AWS S3 for video; Amazon MQ (RabbitMQ) for events.</td></tr><tr><td>Platform</td><td>Docker containers on AWS ECS Fargate; Docker Compose for local development.</td></tr><tr><td>Quality and delivery</td><td>GitHub Actions CI, JUnit 5, Testcontainers, Espresso, ArchUnit.</td></tr></tbody></table></div><h2>The architecture in one paragraph</h2>
+<p>A user picks an exercise in the Android app and records or uploads a video. The app extracts body landmarks on the phone and sends them through an API gateway to an Analysis Service, which applies that exercise's form rules and returns a form score and feedback with a confidence level. The app shows the feedback with joints highlighted. Accounts, history and sharing live in one modular Core API; a Media Service processes saved videos in the background through a message broker. Everything ships as Docker containers on AWS.</p>
+<h2>Traceability to the prioritized feature list</h2>
+<p>The first five features are the MVP and define the slice the prototype should demonstrate.</p><div class="table-wrap "><table class="table arch-table table-bordered align-top mb-0"><thead><tr><th>Priority</th><th>Feature</th><th>Phase</th><th>Where it lives in the architecture</th></tr></thead><tbody><tr><td>1</td><td>AI Exercise Form Analysis</td><td><span class="pill mvp">MVP</span></td><td>On-device pose extraction plus Analysis Service rules engine</td></tr><tr><td>2</td><td>Video Recording and Uploading</td><td><span class="pill mvp">MVP</span></td><td>CameraX recording or gallery pick, presigned S3 upload, Media Service</td></tr><tr><td>3</td><td>Personalized Form Feedback</td><td><span class="pill mvp">MVP</span></td><td>Feedback composer; feedback and overlay viewer in the app</td></tr><tr><td>4</td><td>Exercise Selection</td><td><span class="pill mvp">MVP</span></td><td>Exercise Catalog module and API</td></tr><tr><td>5</td><td>Basic User Interface</td><td><span class="pill mvp">MVP</span></td><td>Android app with upload, processing and error states</td></tr><tr><td>6</td><td>Workout History</td><td><span class="pill">Later</span></td><td>Sessions and History module, MySQL, retention rules</td></tr><tr><td>7</td><td>Progress Tracking</td><td><span class="pill">Later</span></td><td>Progress trend calculator in the domain layer</td></tr><tr><td>8</td><td>Video Comparison</td><td><span class="pill">Later</span></td><td>App plays two processed videos side by side</td></tr><tr><td>9</td><td>Exercise Tutorials</td><td><span class="pill">Later</span></td><td>Catalog content kept separate from analysis results</td></tr><tr><td>10</td><td>Coach and Trainer Sharing</td><td><span class="pill">Later</span></td><td>Sharing and Permissions module, share_grant, tenant filter</td></tr><tr><td>11</td><td>Customizable Feedback</td><td><span class="pill">Later</span></td><td>Feedback composer verbosity setting; keeps uncertainty notes</td></tr><tr><td>12</td><td>Client Management for Trainers</td><td><span class="pill">Later</span></td><td>Trainer Clients module, tenant model</td></tr></tbody></table></div>
+<h2>Decisions and scope</h2>
+<ul>
+<li>AWS is the chosen cloud provider. Because services are standard Docker containers, they could move to another provider later.</li>
+<li>Limits: 60-second videos, 200 MB maximum, videos not saved to history deleted after 30 days.</li>
+<li>Android only for this release. An iPhone app is a later phase and would reuse the same REST API and server-side scoring rules.</li>
+<li>Squat is the first supported exercise because it appears throughout the personas and user stories.</li>
+<li>Diagrams are SVG and open in draw.io, Inkscape or any browser; they can be imported into Visio if required.</li>
+</ul>
+<h2>Suggested prototype scope (Part 2)</h2>
+<p>Build one slice: choose squat, record a video in the Android app, extract landmarks, send them to a Spring Boot Analysis Service run with Docker Compose, and show a form score and feedback. That exercises the layers, the gateway call and the container setup without the full feature set.</p>
+                
+            </div>
+        </section>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

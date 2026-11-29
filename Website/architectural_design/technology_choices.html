@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RepRight | Technology Choices</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="css/arch.css">
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-sm navbar-dark sticky-top" style="background-color: #0B0F14;">
+        <div class="container">
+            <a class="navbar-brand" href="../index.html">
+                <img src="../img/RepRight-text-icon-logo.png" alt="RepRight logo" width="130" class="img-fluid">
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMenu"
+                    aria-controls="navbarMenu" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarMenu">
+                <ul class="navbar-nav ms-auto align-items-sm-center">
+                    <li class="nav-item ms-sm-3"><a class="nav-link" href="../index.html">Home</a></li>
+                    <li class="nav-item ms-sm-3"><a class="nav-link" href="../design_artifacts.html">Design Artifacts</a></li>
+                    <li class="nav-item ms-sm-3"><a class="nav-link active" href="index.html">Architecture</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+    <main>
+        <section class="py-5">
+            <div class="container">
+                <p class="crumb mb-2"><a href="index.html">Architecture</a> / Technology Choices</p>
+                
+    <p class="fw-bold mb-1" style="color:#A3E635;">Software Engineering Assignment 3 - Part 1</p>
+    <h1 class="display-6 fw-bold">Technology Choices</h1>
+    <p class="lead-rr">The choices below fit RepRight's workload: short exercise videos, privacy-sensitive personal data, a team of three that already uses Java, and a requirement to be containerized and scalable. Each choice says why, and what we rejected.</p>
+<div class="callout"><strong>Team decisions.</strong> AWS is the cloud provider. Videos are limited to 60 seconds and 200 MB, and videos not saved to history are deleted after 30 days. Squat is the first supported exercise.</div>
+
+<h2>1. Database system</h2>
+<p><strong>Choice: MySQL 8 on AWS RDS, multi-tenant, shared database and shared schema.</strong></p>
+<ul>
+<li><strong>Why MySQL.</strong> The data is relational: users own sessions, a session has one analysis with many feedback items, and trainers hold grants to members' sessions. Constraints and transactions matter. MySQL 8's InnoDB engine provides both, a JSON column type holds flexible parts such as rule definitions, and it is open source, widely taught, and run for us by RDS. Spring Data JPA, Flyway and Testcontainers all support it well.</li>
+<li><strong>Why multi-tenant.</strong> Most users are individuals with a few videos. One database per user would be costly and slow to migrate. All tenants share one schema with a <code>tenant_id</code> on every table.</li>
+<li><strong>Keeping tenants apart.</strong> MySQL has no built-in row-level security, so isolation is enforced in the application: a single shared repository base class applies a Hibernate tenant filter to every query, so individual developers cannot forget it. Each service also connects with its own database account that can only reach its own schema. Automated tests attempt cross-tenant reads and must fail. This is slightly weaker than database-enforced policies, so it is the trade-off to watch.</li>
+<li><strong>Trainer access.</strong> A client creates a <code>share_grant</code>; the access policy allows reads on exactly that data until it expires or is revoked.</li>
+<li><strong>Rejected: single-tenant.</strong> Strongest isolation, but cost and effort grow with every user. Reconsider only if a team or gym requires contractual isolation.</li>
+<li><strong>Rejected: MongoDB.</strong> Flexible schema is not a major need and we would lose relational integrity.</li>
+<li><strong>Videos are not in the database.</strong> They go to S3; the database stores keys and metadata.</li>
+</ul>
+<h3>Core entities</h3><div class="table-wrap "><table class="table arch-table table-bordered align-top mb-0"><thead><tr><th>Entity</th><th>Purpose</th></tr></thead><tbody><tr><td>tenant</td><td>Account owner: an individual or a trainer's organization. Other tables carry <code>tenant_id</code>.</td></tr><tr><td>app_user</td><td>Login identity, role (member, trainer), experience level, goals.</td></tr><tr><td>exercise, exercise_rule_set</td><td>Supported exercises and versioned form-rule definitions.</td></tr><tr><td>session</td><td>One recorded set: exercise, weight, date, notes, status, video key.</td></tr><tr><td>analysis, feedback_item</td><td>Score, confidence, ordered feedback with timestamps and severity.</td></tr><tr><td>share_grant</td><td>Permission from a member to a trainer, with expiry and revoke time.</td></tr><tr><td>favorite</td><td>Saved exercises.</td></tr></tbody></table></div>
+
+<h2>2. Delivery platform</h2>
+<p><strong>Choice: native Android app written in Java (Android only for this release).</strong></p>
+<ul>
+<li>Users record in the gym, so camera quality and reliable upload matter. A native app gets direct CameraX recording and dependable background upload.</li>
+<li>Google provides an official MediaPipe Pose Landmarker library for Android with Java samples, so pose detection runs on the phone without us building a model.</li>
+<li>Java is the team's backend language, so the app and the servers share skills.</li>
+<li><strong>Keeping iPhone open.</strong> Scoring rules, accounts, history and sharing all live on the server behind a REST API. The app only records, extracts landmarks, calls the API and displays results, so a later iPhone app (Swift, with MediaPipe's iOS library) can reuse the whole backend.</li>
+<li><strong>Trade-off.</strong> iPhone users are excluded from this release.</li>
+<li><strong>Rejected: mobile web app.</strong> Works on every phone, but weaker camera control and on-device pose extraction.</li>
+<li><strong>Rejected for now: cross-platform framework (Flutter, React Native).</strong> Would cover both platforms, but adds a new language and relies on third-party wrappers for MediaPipe rather than the official Android library.</li>
+</ul>
+
+<h2>3. Server platform</h2>
+<p><strong>Choice: Java 21 Spring Boot services in Docker containers on AWS (ECS Fargate), using managed AWS data services.</strong></p>
+<ul>
+<li><strong>Java and Spring Boot.</strong> One language end to end. Spring Security, Spring Data and Spring AMQP cover authentication, database access and messaging with standard, well-documented code.</li>
+<li><strong>Docker on ECS Fargate.</strong> Meets the containerized, scalable requirement without running servers or learning Kubernetes. ECS handles rolling updates, restarts and autoscaling.</li>
+<li><strong>Managed services.</strong> RDS, Amazon MQ, S3, ECR, CloudWatch and Secrets Manager reduce the operations work.</li>
+<li><strong>Prototype hosting.</strong> For the Part 2 prototype, run the same images with Docker Compose on a laptop. AWS is the production target, not a requirement for the demo.</li>
+<li><strong>Rejected: Kubernetes (EKS).</strong> More powerful but much more to learn and run for a three-person team.</li>
+<li><strong>Rejected: AWS Lambda.</strong> Video processing can exceed time and memory limits.</li>
+<li><strong>Rejected: self-managed virtual machines.</strong> More patching and no autoscaling.</li>
+</ul>
+<h3>AWS services used</h3><div class="table-wrap "><table class="table arch-table table-bordered align-top mb-0"><thead><tr><th>Service</th><th>Used for</th><th>Why</th></tr></thead><tbody><tr><td>Amazon ECS on AWS Fargate</td><td>Runs containers without managing servers</td><td>No cluster to operate; simplest way to run Docker on AWS.</td></tr><tr><td>Amazon ECR</td><td>Docker image registry</td><td>Pairs with ECS.</td></tr><tr><td>Application Load Balancer</td><td>API gateway, TLS, health checks</td><td>Built in routing and HTTPS.</td></tr><tr><td>Amazon RDS for MySQL</td><td>Database</td><td>Backups, patching and failover handled by AWS.</td></tr><tr><td>Amazon MQ for RabbitMQ</td><td>Message broker</td><td>Managed RabbitMQ.</td></tr><tr><td>Amazon S3</td><td>Video and thumbnail storage</td><td>Cheap, durable, presigned URLs.</td></tr><tr><td>AWS Secrets Manager, IAM</td><td>Secrets and permissions</td><td>Least-privilege roles per service.</td></tr><tr><td>Amazon CloudWatch</td><td>Logs, metrics, alarms</td><td>No extra monitoring stack to run.</td></tr><tr><td>Firebase Cloud Messaging</td><td>Push notifications to Android</td><td>Free tier; standard for Android.</td></tr></tbody></table></div>
+
+<h2>4. Open-source products in the system</h2>
+<p>Open source is used wherever the work is not unique to RepRight.</p><div class="table-wrap "><table class="table arch-table table-bordered align-top mb-0"><thead><tr><th>Product</th><th>Used for</th><th>License</th><th>Why</th></tr></thead><tbody><tr><td>Java 21 + Spring Boot 4</td><td>Core API, Analysis, Media services</td><td>Apache 2.0</td><td>Team knows Java; one language across app and servers; mature security and data libraries.</td></tr><tr><td>Spring Security, Spring Data JPA</td><td>Auth, data access</td><td>Apache 2.0</td><td>Standard solutions, less code to write and defend.</td></tr><tr><td>Flyway</td><td>Database migrations</td><td>Apache 2.0 (community)</td><td>Versioned schema changes in the repo.</td></tr><tr><td>MySQL 8 (Community)</td><td>Database</td><td>GPL v2 with FOSS exception</td><td>Relational data with transactions and a JSON column type; widely taught and supported by RDS.</td></tr><tr><td>RabbitMQ (Spring AMQP)</td><td>Message broker</td><td>MPL 2.0</td><td>Simple queues for the video pipeline; managed by Amazon MQ.</td></tr><tr><td>MediaPipe Pose Landmarker (tasks-vision)</td><td>Body landmark detection on Android (Java)</td><td>Apache 2.0</td><td>Pre-trained, official Android Java library, runs on the phone.</td></tr><tr><td>FFmpeg</td><td>Video transcoding, thumbnails</td><td>LGPL/GPL, build dependent</td><td>Standard video tool.</td></tr><tr><td>Android Jetpack (CameraX, Room), Material Components</td><td>Camera, local cache, UI</td><td>Apache 2.0</td><td>Official Android libraries; CameraX simplifies recording.</td></tr><tr><td>Retrofit + OkHttp</td><td>App networking</td><td>Apache 2.0</td><td>Standard REST client for Android.</td></tr><tr><td>Docker</td><td>Packaging</td><td>Apache 2.0 (engine)</td><td>Required containerized design.</td></tr><tr><td>MinIO (dev only)</td><td>S3-compatible store for local runs</td><td>AGPL-3.0</td><td>Lets developers run the system without AWS.</td></tr></tbody></table></div>
+
+<h2>5. Development tools</h2><div class="table-wrap "><table class="table arch-table table-bordered align-top mb-0"><thead><tr><th>Purpose</th><th>Tool</th><th>Notes</th></tr></thead><tbody><tr><td>Source control</td><td>Git and GitHub</td><td>Already in use; pull requests with review.</td></tr><tr><td>Planning</td><td>Jira</td><td>Already used for user stories and priorities.</td></tr><tr><td>Android IDE</td><td>Android Studio</td><td>Official IDE with emulator and profiler.</td></tr><tr><td>Backend IDE</td><td>IntelliJ IDEA Community or VS Code</td><td>Free; runs on team machines.</td></tr><tr><td>Build</td><td>Gradle (app and servers)</td><td>One build tool for both.</td></tr><tr><td>Backend testing</td><td>JUnit 5, Mockito, Testcontainers</td><td>Unit tests on rules; integration tests with a throwaway MySQL.</td></tr><tr><td>Android testing</td><td>JUnit, Espresso</td><td>Unit tests and UI flow tests.</td></tr><tr><td>Analysis quality tests</td><td>Fixture keypoint files with labeled faults</td><td>Catches regressions when rules change.</td></tr><tr><td>Static analysis</td><td>Checkstyle, SpotBugs, ArchUnit</td><td>Style, bugs, and layer rules in CI.</td></tr><tr><td>CI/CD</td><td>GitHub Actions</td><td>Build, test, scan, push images to ECR, deploy to ECS.</td></tr><tr><td>Local environment</td><td>Docker Desktop + Docker Compose</td><td>One command starts every service.</td></tr><tr><td>API documentation</td><td>springdoc-openapi</td><td>OpenAPI contract generated from code.</td></tr><tr><td>Diagrams</td><td>SVG (this folder); Visio-compatible</td><td>Opens in draw.io, Inkscape, browsers.</td></tr></tbody></table></div>
+
+<h2>6. Security summary</h2>
+<ul>
+<li>Access tokens last about 15 minutes; refresh tokens are stored in the Android Keystore. Passwords are hashed with BCrypt or Argon2.</li>
+<li>Upload URLs are presigned, single-object and short-lived. Files are checked for type, size and duration, then re-encoded by FFmpeg.</li>
+<li>Videos are encrypted at rest in S3 and only reachable through short-lived signed URLs after an authorization check.</li>
+<li>Rate limits protect login and upload endpoints; containers run as non-root and images are scanned in CI.</li>
+<li>Feedback is general fitness guidance, not medical advice.</li>
+</ul>
+
+<h2>7. Risks</h2><div class="table-wrap "><table class="table arch-table table-bordered align-top mb-0"><thead><tr><th>Risk</th><th>Mitigation</th></tr></thead><tbody><tr><td>Pose estimation is unreliable with bad angles, lighting or loose clothing.</td><td>Camera guidance in the app, a &quot;cannot assess&quot; result, a confidence value on every score, and a small exercise library at launch.</td></tr><tr><td>Android only excludes iPhone users.</td><td>A scope decision for this release. Scoring rules, accounts and history live on the server behind a REST API, so an iPhone app can be added later without changing the backend.</td></tr><tr><td>Cloud cost grows with usage.</td><td>Keypoints are tiny, video is optional and limited in length, tasks autoscale down.</td></tr><tr><td>Sensitive personal video leaks.</td><td>Tenant filter on every query plus cross-tenant tests, signed URLs, encryption, retention limits, audit of shares.</td></tr><tr><td>Team learning AWS.</td><td>Managed services, Compose for development, a small number of ECS services.</td></tr></tbody></table></div>
+                <div class="page-nav"><a class="btn btn-outline-light" href="distribution_architecture.html"><i class="bi bi-arrow-left me-2"></i>Distribution Architecture</a><a class="btn btn-outline-light" href="containerization.html">Containerization<i class="bi bi-arrow-right ms-2"></i></a></div>
+            </div>
+        </section>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
