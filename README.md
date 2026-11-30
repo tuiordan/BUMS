@@ -6,7 +6,7 @@ RepRight measures one squat frame from three manually placed landmarks. Select a
 
 ## Run from a fresh checkout
 
-Start Docker Desktop or Docker Engine with Compose v2. Once the Part 2 pull request is merged, clone the repository and enter its root folder. The first build downloads the Node base image.
+Start Docker Desktop or Docker Engine with Compose v2. Clone the repository and enter its root folder. The first build downloads the Node base image.
 
 ```sh
 git clone https://github.com/tuiordan/BUMS.git
