@@ -1,0 +1,18 @@
+name: RepRight Part 2
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the app and verify the homepage
+        run: |
+          docker compose up --build -d app
+          curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://localhost:8080/ | grep -F 'Squat review'
+      - name: Run the unit tests in their own container
+        run: docker compose run --build --rm tests
+      - name: Stop containers
+        if: always()
+        run: docker compose down

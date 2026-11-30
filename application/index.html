@@ -1,0 +1,6 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RepRight | Squat review</title><link rel="stylesheet" href="/style.css"></head><body>
+<header>Rep<span>Right</span></header><main><h1>Squat review</h1><p>Review a side-view frame at the bottom of a squat. Mark the visible hip, knee and ankle on the same leg to measure the knee angle.</p>
+<section><h2>Choose a frame</h2><button id="sample">Use practice diagram</button> <label for="clip">or choose a local video</label> <input id="clip" type="file" accept="video/*">
+<div id="player" hidden><video controls playsinline></video><button id="capture">Use current frame</button></div></section>
+<section><h2 id="title">Practice diagram</h2><canvas width="640" height="400" aria-label="Frame for marking joint positions"></canvas><p id="status" role="status"></p><button id="reset">Clear markers</button></section>
+</main><script type="module" src="/app.mjs"></script></body></html>

@@ -1,0 +1,12 @@
+services:
+  app:
+    build:
+      context: ./application
+      target: app
+    ports:
+      - "127.0.0.1:8080:8080"
+  tests:
+    profiles: ["test"]
+    build:
+      context: ./application
+      target: tests
