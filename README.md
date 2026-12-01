@@ -6,24 +6,41 @@ RepRight reviews one squat frame at a time. Choose a video from your device to d
 
 ## Run from a fresh checkout
 
-Start Docker Desktop or Docker Engine with Compose v2. Open the folder containing `compose.yaml` in a checkout with the Phase 1 changes. The first build downloads the Node base image, the pinned MediaPipe browser SDK and the versioned Pose Landmarker Lite model. Docker packages the JavaScript, WebAssembly and model in the app image. After the image is built, the app can run and analyze frames without internet access. Docker and a browser are the only host requirements.
+Start Docker Desktop or Docker Engine with Docker Compose v2.
 
-If `tudor/ai-pose-analysis` is available on your remote, you can clone it directly.
+The first build requires an internet connection to download the Node base image, the pinned MediaPipe browser SDK, and the Pose Landmarker Lite model. All required dependencies and model assets are packaged inside Docker. No additional software dependencies need to be installed on the host machine.
+
+Clone the repository and enter its root folder:
 
 ```sh
-git clone --branch tudor/ai-pose-analysis https://github.com/tuiordan/BUMS.git
+git clone https://github.com/tuiordan/BUMS.git
 cd BUMS
 ```
 
-If you already have the Phase 1 files, open a terminal in the folder containing `compose.yaml` and start the app.
+If you already have the repository cloned, update your local main branch:
+
+```sh
+git switch main
+git pull origin main
+```
+
+From the root folder containing `compose.yaml`, build and start the application:
 
 ```sh
 docker compose up --build -d app
 ```
 
-Open [http://localhost:8080](http://localhost:8080) in a browser. A recent desktop Chrome or Edge with WebAssembly and WebGL 2 is a good starting point for automatic detection. The manual workflow also works if the browser can't start the detector.
+Open [http://localhost:8080](http://localhost:8080) in your browser.
 
-To start a previously built image while offline, run `docker compose up -d app`.
+A recent version of Google Chrome or Microsoft Edge with WebAssembly and WebGL 2 support is recommended for automatic pose detection. Manual landmark selection remains available if automatic detection cannot run.
+
+Once the Docker image has been built, the application can analyze video frames without an internet connection.
+
+To start a previously built image while offline, run:
+
+```sh
+docker compose up -d app
+```
 
 ## Walk through the prototype
 
