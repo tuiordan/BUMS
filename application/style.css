@@ -9,6 +9,99 @@
 
 #video-status:empty { margin: 0; }
 
+.review-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin-top: 16px;
+}
+
+.review-settings label {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.review-settings select {
+  max-width: 100%;
+  padding: 7px 9px;
+  border: 1px solid #61734e;
+  border-radius: 6px;
+  background: #121c17;
+  color: inherit;
+  color-scheme: dark;
+  font: inherit;
+}
+
+#camera-hint, #result-context, .measurement-note {
+  color: #d3dfce;
+  font-size: 15px;
+}
+
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.review-actions button:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+#results h3 { margin: 20px 0 4px; }
+#result-context { margin: 0 0 12px; }
+
+.measurement-grid:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.measurement-grid > div {
+  padding: 12px;
+  border: 1px solid #374934;
+  border-radius: 8px;
+  background: #172219;
+}
+
+.measurement-grid dt { font-weight: 650; }
+.measurement-grid dd { margin: 0; }
+.measurement-value {
+  padding: 3px 0;
+  color: #c4ff64;
+  font-size: 22px;
+  font-weight: 750;
+}
+
+.feedback-list {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+
+.feedback-list li {
+  --feedback-color: #a5ccff;
+  border-left: 3px solid var(--feedback-color);
+  border-radius: 6px;
+  background: #172219;
+  padding: 9px 12px;
+}
+
+.feedback-list li[data-tone="positive"] { --feedback-color: #b6ee60; }
+.feedback-list li[data-tone="review"] { --feedback-color: #ffd27d; }
+
+.feedback-indicator {
+  margin-right: 0.55rem;
+  color: var(--feedback-color);
+  font-size: 0.85em;
+  font-weight: 650;
+}
+
+.feedback-list p { margin: 3px 0 0; }
+
 #spinner:not([hidden]) {
   flex: 0 0 0.9em;
   height: 0.9em;

@@ -63,3 +63,19 @@ test('omits missing, out-of-frame and non-finite landmarks', () => {
   assert.deepEqual(selectSquatLandmarks(pose, 100, 100), { landmarks: {}, leg: null });
   assert.deepEqual(selectSquatLandmarks([], 100, 100), { landmarks: {}, leg: null });
 });
+
+test('maps heel and forefoot points in source pixels and omits an obscured foot point', () => {
+  const pose = [];
+  pose[29] = point(0.25, 0.75);
+  pose[30] = point(0.5, 0.75);
+  pose[31] = point(0.375, 0.875);
+  pose[32] = point(0.625, 0.875, 0.4);
+
+  const { landmarks, leg } = selectSquatLandmarks(pose, 400, 200);
+  assert.deepEqual(landmarks, {
+    leftHeel: point(100, 150),
+    rightHeel: point(200, 150),
+    leftForefoot: point(150, 175)
+  });
+  assert.equal(leg, null);
+});

@@ -2,7 +2,7 @@
 
 Team BUMS · CS400 · Software Engineering Assignment 3
 
-RepRight reviews one squat frame at a time. Choose a video from your device to detect body landmarks automatically, or mark the hip, knee and ankle yourself on the video frame or practice diagram. The browser draws the joint overlay and reports the interior knee angle and the hip's vertical position relative to the knee. The result depends on camera angle and landmark placement. Video and landmarks stay in the browser.
+RepRight reviews one squat frame at a time. Choose a local video, select a squat variation and camera view, and capture a frame. The browser detects landmarks and draws a skeleton. Side-view frames can show knee angle, hip angle, torso inclination, estimated squat depth, and relative hip position. You can also mark the joints on the video frame or practice diagram. Video and landmarks stay in the browser.
 
 ## Run from a fresh checkout
 
@@ -17,7 +17,7 @@ git clone https://github.com/tuiordan/BUMS.git
 cd BUMS
 ```
 
-If you already have the repository cloned, update your local main branch:
+If your current checkout contains the feature you want to review, build from that checkout. To run the latest merged version, update your local main branch:
 
 ```sh
 git switch main
@@ -44,13 +44,27 @@ docker compose up -d app
 
 ## Walk through the prototype
 
-1. On the practice diagram, click the centers of the three white dots in hip, knee, ankle order. Expect approximately 90 degrees with the hip level with the knee. Click **Clear markers** to start again.
-2. Choose a browser-compatible video from your device. A clip with one person and a clear side view of the shoulder, hip, knee and ankle works best. Pause near the bottom of the squat and click **Use current frame**.
-3. Wait for automatic detection. The first capture loads the model and shows a spinner and status text. A successful result overlays visible joints and highlights the leg used for the measurements. Resize the window to check that the skeleton follows the frame.
-4. Click **Mark manually** to use the same frame with your own points. Mark the hip, knee and ankle on one visible leg. **Clear markers** restarts manual marking. Seek to another moment and click **Use current frame** again to return to automatic detection for the new frame.
-5. Try a frame without a person in it. If the detector finds no person, cannot see enough joints, or cannot run, the app explains what happened and opens manual mode on that frame. **Use practice diagram** returns to the sample at any time.
+1. On the practice diagram, click the centers of the three white dots in hip, knee, ankle order. Expect approximately **90°**, **Level with knee**, and **0%** depth. Click **Clear markers** to start again.
+2. Choose a browser-compatible video. Select bodyweight, goblet, barbell back, or barbell front squat, and choose side, front, or 45° view. Camera view is based solely on your selection. A level side view with one person's shoulder, hip, knee, and ankle in frame works best for measurements.
+3. Pause the video and click **Use current frame**. The first capture loads the model and shows a spinner. RepRight draws detected joints, including visible heels and forefeet, and highlights the measured side when measurements are available. Try a standing frame and a frame near the bottom of the squat.
+4. Change the exercise or camera selection with a frame captured. The review updates from the existing points. **Front view** and **45° view** show the overlay and marking controls. Select **Side view** to see the measurement cards.
+5. Click **Mark manually** and mark the hip, knee, and ankle on one visible side. The three marks are enough for the original measurements and depth. Click **Add shoulder** and mark the shoulder on that side to add hip angle and torso inclination. **Clear markers** resets all marks. Seek and capture again to run automatic detection on a new frame.
+6. Try an empty or cropped frame. Each side-view card reports why its measurement is unavailable. If automatic detection fails or cannot find enough usable joints for side-view measurements, RepRight opens manual marking on the same frame. **Use practice diagram** returns to the sample and preserves your video settings.
 
-Automatic detection estimates a single person's pose in one frame. Occlusion, cropping, poor lighting and camera angle can affect joint placement and the measurements. The visibility threshold is a prototype setting.
+## What the measurements mean
+
+- **Knee angle** is the interior hip–knee–ankle angle. **Relative hip position** compares the two landmarks' vertical positions in the frame.
+- **Hip angle** is the projected interior shoulder–hip–knee angle. A straight configuration reads 180°.
+- **Torso inclination** measures the shoulder–hip line relative to image vertical. Upright is 0° and horizontal is 90°. A shoulder below the hip makes this reading unavailable.
+- **Estimated squat depth** is the hip–knee vertical gap divided by the projected thigh length. It is expressed as a percentage above or below the knee. Equal landmark heights display 0%. A nonzero gap smaller than 0.1% preserves the direction with a **<0.1% above** or **<0.1% below** reading.
+
+Measurements use original frame pixels and describe one person's projected pose in one frame. Camera tilt, viewing angle, perspective, occlusion, and landmark placement can affect the values. MediaPipe visibility filters unclear points and does not quantify measurement accuracy. The same side-view geometry applies to all four squat variations. The depth estimate uses projected landmark centers and provides a descriptive comparison for the captured frame.
+
+## Technique Feedback
+
+On a side-view frame, look below the measurement cards for **Technique Feedback**. It describes knee and hip bend, suggests comparing torso tilt across frames of the selected squat variation, and relates the hip position to your intended range of motion. When landmarks are unclear, it suggests a clearer camera view or manual marking. Green labels mark positive observations, amber labels mark a review cue, and blue labels provide information.
+
+The cues update when you change the squat variation or finish marking joints, including the optional shoulder. Front and 45° views show the overlay and manual controls. The feedback uses the available measurements and the above, level, or below-knee categories with no angle cutoffs. Treat the cues as prompts for reviewing a single projected frame. Compare frames captured from the same camera angle and at similar depths when reviewing torso tilt.
 
 ## Run the unit tests
 
@@ -60,7 +74,7 @@ From the same root folder run:
 docker compose run --build --rm tests
 ```
 
-Compose starts a separate one-off container running Node's test runner. The app can stay open during testing. Expect six passing tests. The original two geometry tests cover a right angle with level hip and knee and rejection of a zero-length segment. Four landmark-selection tests cover coordinate conversion on a non-square frame, selecting the better-visible leg, rejecting low-visibility and mixed-side input, and omitting missing, invalid or out-of-frame joints. The tests use synthetic coordinates and run independently of the browser model. The test container exits and is removed automatically.
+Compose starts a separate one-off container running Node's test runner. The app can stay open during testing. Expect 30 passing tests. The original 21 tests cover frame geometry, landmark validation, same-side selection, and view settings. Nine feedback tests cover the observed angles and depth, exercise-specific cues, incomplete landmarks, and restrictions by camera view. The tests use synthetic inputs and run independently of the browser model. The test container exits and is removed automatically.
 
 Stop the application:
 
@@ -89,4 +103,4 @@ git push -u origin HEAD
 
 On GitHub, open a pull request from your branch into `main`. Describe your change and the command you ran to check it. Have a teammate review and merge it, retaining the journal entries in the merged history. After merging, a teammate can follow the fresh-checkout steps above and run the test container.
 
-The RepRight Part 2 GitHub Actions check builds the app, verifies the homepage and the locally served pose assets, and runs the six unit tests in the separate test container on pushes and pull requests.
+The RepRight Part 2 GitHub Actions check builds the app, verifies the homepage and locally served modules and pose assets, and runs the full unit test suite in the separate test container on pushes and pull requests.

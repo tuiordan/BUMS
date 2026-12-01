@@ -6,6 +6,8 @@ const pages = new Map([
   ['/style.css', ['style.css', 'text/css']],
   ['/app.mjs', ['app.mjs', 'text/javascript']],
   ['/analysis.mjs', ['analysis.mjs', 'text/javascript']],
+  ['/squat-measurements.mjs', ['squat-measurements.mjs', 'text/javascript']],
+  ['/squat-feedback.mjs', ['squat-feedback.mjs', 'text/javascript']],
   ['/pose.mjs', ['pose.mjs', 'text/javascript']],
   ['/pose-landmarks.mjs', ['pose-landmarks.mjs', 'text/javascript']],
   ['/vendor/mediapipe/LICENSE.txt', ['vendor/mediapipe/LICENSE.txt', 'text/plain']],

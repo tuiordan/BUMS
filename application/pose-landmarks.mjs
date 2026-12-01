@@ -6,7 +6,11 @@ const landmarkIndices = {
   leftKnee: 25,
   rightKnee: 26,
   leftAnkle: 27,
-  rightAnkle: 28
+  rightAnkle: 28,
+  leftHeel: 29,
+  rightHeel: 30,
+  leftForefoot: 31,
+  rightForefoot: 32
 };
 
 export const skeletonConnections = [
@@ -17,7 +21,13 @@ export const skeletonConnections = [
   ['leftHip', 'leftKnee'],
   ['rightHip', 'rightKnee'],
   ['leftKnee', 'leftAnkle'],
-  ['rightKnee', 'rightAnkle']
+  ['rightKnee', 'rightAnkle'],
+  ['leftAnkle', 'leftHeel'],
+  ['rightAnkle', 'rightHeel'],
+  ['leftHeel', 'leftForefoot'],
+  ['rightHeel', 'rightForefoot'],
+  ['leftAnkle', 'leftForefoot'],
+  ['rightAnkle', 'rightForefoot']
 ];
 
 const legJoints = {

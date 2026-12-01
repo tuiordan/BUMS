@@ -20,6 +20,8 @@ jobs:
           }
           check_asset /pose.mjs text/javascript
           check_asset /pose-landmarks.mjs text/javascript
+          check_asset /squat-measurements.mjs text/javascript
+          check_asset /squat-feedback.mjs text/javascript
           check_asset /vendor/mediapipe/vision_bundle.mjs text/javascript
           check_asset /vendor/mediapipe/wasm/vision_wasm_module_internal.js text/javascript
           check_asset /vendor/mediapipe/wasm/vision_wasm_module_internal.wasm application/wasm
