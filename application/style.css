@@ -82,6 +82,22 @@
 
 #technique-feedback h3 { margin-top: 0; }
 
+#main-recommendation {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border: 1px solid #8b7146;
+  border-left: 4px solid #ffd27d;
+  border-radius: 6px;
+  background: #2d2a20;
+}
+
+#main-recommendation h4 {
+  margin: 0 0 4px;
+  color: #ffd27d;
+}
+
+#main-recommendation p { margin: 0; }
+
 .feedback-list {
   display: grid;
   gap: 8px;

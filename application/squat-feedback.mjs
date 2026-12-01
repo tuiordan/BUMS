@@ -1,67 +1,57 @@
-// Provisional descriptions and review cues. These are not form standards.
+// Provisional cues for reviewing a projected bottom position.
 export const coachingHeuristics = {
-  flexion: { moderateFrom: 60, deepFrom: 110 },
-  torsoReviewFrom: { goblet: 40, 'barbell-front': 40 }
+  depth: { parallelBand: 10, shallowAbove: 30 },
+  knee: { deepBelow: 90, limitedAbove: 110 },
+  hip: { deepBelow: 90, limitedAbove: 120 },
+  torsoReviewAbove: {
+    'barbell-front': 35,
+    goblet: 40,
+    bodyweight: 45,
+    'barbell-back': 55
+  }
 };
 
-const torsoNotes = {
-  bodyweight: 'Torso lean varies with stance, balance demands, and body proportions.',
-  goblet: 'Goblet squats generally favor a more upright torso.',
-  'barbell-back': 'Forward lean is common in back squats, especially with a low bar.',
-  'barbell-front': 'Front squats generally favor a more upright torso.'
-};
-
-const depthFeedback = {
-  below: ['positive', 'Good depth. Your hips reach below knee level.'],
-  'level with': ['info', 'Your hips reach approximately parallel.'],
-  above: ['review', 'Your hips remain above knee level. Try lowering slightly further if your intended range of motion and mobility allow.']
+const depthObservations = {
+  deep: { tone: 'positive', text: 'Good depth. Your hips reach below knee level.' },
+  parallel: { tone: 'positive', text: 'Approximately parallel. This meets the default depth goal.' },
+  'slightly-shallow': { tone: 'review', text: 'Slightly shallow. Your hips finish above the parallel target.' },
+  shallow: { tone: 'review', text: 'Shallow squat. Your hips finish well above the parallel target.' }
 };
 
 function numericValue(metric) {
   if (metric?.available && Number.isFinite(metric.value)) return metric.value;
 }
 
-function flexionBand(angle, { moderateFrom, deepFrom }) {
-  const flexion = 180 - angle;
-  if (flexion >= deepFrom) return 'Deep';
-  if (flexion >= moderateFrom) return 'Moderate';
-  return 'Shallow';
+function classifyDepth(value, { parallelBand, shallowAbove }) {
+  if (value === undefined) return undefined;
+  if (value > parallelBand) return 'deep';
+  if (value >= -parallelBand) return 'parallel';
+  return value >= -shallowAbove ? 'slightly-shallow' : 'shallow';
 }
 
-function unavailable(topic) {
-  return { topic, tone: 'unavailable' };
+function classifyFlexion(angle, { deepBelow, limitedAbove }) {
+  if (angle === undefined) return undefined;
+  if (angle < deepBelow) return 'deep';
+  return angle > limitedAbove ? 'limited' : 'moderate';
 }
 
-function depthPosition({ estimatedDepth, hipPosition }) {
-  if (numericValue(estimatedDepth) !== undefined && hipPosition?.available &&
-      Object.hasOwn(depthFeedback, hipPosition.value)) {
-    return hipPosition.value;
+function depthRecommendation(depth, knee, hip, torsoStatus) {
+  const moreKnee = knee === 'moderate' || knee === 'limited';
+  const moreHip = hip === 'limited' || (depth === 'shallow' && hip === 'moderate');
+  const joints = [moreKnee ? 'knees' : null, moreHip ? 'hips' : null].filter(Boolean);
+  const lowering = depth === 'shallow' ? 'Lower your hips farther toward knee level' : 'Lower your hips a little farther';
+  const bend = joints.length ? ` by bending your ${joints.join(' and ')} more during the descent` : '';
+  let steady = '';
+  if (moreHip && torsoStatus === 'review') steady = ' Keep your torso from tilting farther as you lower.';
+  if (moreHip && torsoStatus === 'reasonable') steady = ' Keep your torso steady as you lower.';
+  return `${lowering}${bend}.${steady}`;
+}
+
+function torsoReviewCue(exercise) {
+  if (exercise === 'barbell-back') {
+    return 'Compare your lean at the same depth with the same bar placement before adjusting it.';
   }
-}
-
-function kneeFeedback(angle, position, bands) {
-  const topic = 'Knee bend';
-  if (angle === undefined) return unavailable(topic);
-
-  const bend = flexionBand(angle, bands);
-  if (position === 'above' && bend === 'Shallow') {
-    return { topic, tone: 'review', text: 'Shallow knee bend. Let your knees bend a little more if you want more depth.' };
-  }
-  const context = position === 'above' ? ' Use hip height to check depth.' : '';
-  return { topic, tone: 'info', text: `${bend} knee bend.${context}` };
-}
-
-function torsoFeedback(angle, kneeAngle, exercise, heuristics) {
-  const topic = 'Torso inclination';
-  if (angle === undefined) return unavailable(topic);
-
-  const reviewFrom = heuristics.torsoReviewFrom[exercise];
-  const bent = kneeAngle !== undefined && 180 - kneeAngle >= heuristics.flexion.moderateFrom;
-  if (bent && Number.isFinite(reviewFrom) && angle >= reviewFrom) {
-    return { topic, tone: 'review', text: 'Try keeping your chest more upright.' };
-  }
-  const text = Object.hasOwn(torsoNotes, exercise) ? torsoNotes[exercise] : torsoNotes.bodyweight;
-  return { topic, tone: 'info', text };
+  return 'Try keeping your chest more upright as you lower.';
 }
 
 function landmarkCue(source, measurements) {
@@ -79,24 +69,41 @@ function landmarkCue(source, measurements) {
 }
 
 export function generateSquatFeedback({ view, exercise, source, measurements = {} }, heuristics = coachingHeuristics) {
-  if (view !== 'side') return [];
+  if (view !== 'side') return { mainRecommendation: null, observations: [] };
 
-  const position = depthPosition(measurements);
-  const kneeAngle = numericValue(measurements.kneeAngle);
-  const hipAngle = numericValue(measurements.hipAngle);
-  const torsoAngle = numericValue(measurements.torsoInclination);
-  const depth = depthFeedback[position];
-  const feedback = [
-    depth ? { topic: 'Squat depth', tone: depth[0], text: depth[1] } : unavailable('Squat depth'),
-    kneeFeedback(kneeAngle, position, heuristics.flexion),
-    hipAngle === undefined ? unavailable('Hip bend') : {
-      topic: 'Hip bend', tone: 'info', text: `${flexionBand(hipAngle, heuristics.flexion)} hip flexion at the bottom.`
-    },
-    torsoFeedback(torsoAngle, kneeAngle, exercise, heuristics)
+  const depth = classifyDepth(numericValue(measurements.estimatedDepth), heuristics.depth);
+  const knee = classifyFlexion(numericValue(measurements.kneeAngle), heuristics.knee);
+  const hip = classifyFlexion(numericValue(measurements.hipAngle), heuristics.hip);
+  const torso = numericValue(measurements.torsoInclination);
+  const torsoLimit = heuristics.torsoReviewAbove[exercise];
+  const torsoCanBeReviewed = torso !== undefined && Number.isFinite(torsoLimit);
+  const reviewTorso = torsoCanBeReviewed && torso > torsoLimit;
+  const torsoStatus = reviewTorso ? 'review' : torsoCanBeReviewed ? 'reasonable' : undefined;
+  const needsDepth = depth === 'slightly-shallow' || depth === 'shallow';
+  const torsoCue = reviewTorso ? torsoReviewCue(exercise) : null;
+
+  const observations = [
+    { topic: 'Squat depth', ...(depth === undefined ? { tone: 'unavailable' } : depthObservations[depth]) }
   ];
-
-  if (feedback.some(item => item.tone === 'unavailable')) {
-    feedback.push({ topic: 'Landmark quality', tone: 'review', text: landmarkCue(source, measurements) });
+  if (torso === undefined) {
+    observations.push({ topic: 'Torso inclination', tone: 'unavailable' });
+  } else if (reviewTorso) {
+    const context = exercise === 'barbell-back'
+      ? 'Extra lean can suit a back squat.'
+      : 'Torso tilt is worth reviewing for this variation.';
+    observations.push({
+      topic: 'Torso inclination', tone: 'review', text: needsDepth ? `${context} ${torsoCue}` : context
+    });
+  } else if (torsoCanBeReviewed) {
+    observations.push({
+      topic: 'Torso inclination', tone: 'positive', text: 'Torso inclination looks reasonable for this variation.'
+    });
   }
-  return feedback;
+
+  if ([depth, knee, hip, torso].includes(undefined)) {
+    observations.push({ topic: 'Landmark quality', tone: 'unavailable', text: landmarkCue(source, measurements) });
+  }
+
+  const mainRecommendation = needsDepth ? depthRecommendation(depth, knee, hip, torsoStatus) : torsoCue;
+  return { mainRecommendation, observations };
 }
