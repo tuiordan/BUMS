@@ -74,6 +74,14 @@
   font-weight: 750;
 }
 
+.feedback-assumption {
+  margin: 20px 0 4px;
+  color: #d3dfce;
+  font-size: 15px;
+}
+
+#technique-feedback h3 { margin-top: 0; }
+
 .feedback-list {
   display: grid;
   gap: 8px;
@@ -92,6 +100,7 @@
 
 .feedback-list li[data-tone="positive"] { --feedback-color: #b6ee60; }
 .feedback-list li[data-tone="review"] { --feedback-color: #ffd27d; }
+.feedback-list li[data-tone="unavailable"] { --feedback-color: #aab3ae; }
 
 .feedback-indicator {
   margin-right: 0.55rem;
