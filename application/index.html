@@ -1,6 +1,97 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RepRight | Squat review</title><link rel="stylesheet" href="/style.css"></head><body>
-<header>Rep<span>Right</span></header><main><h1>Squat review</h1><p>Review a side-view frame at the bottom of a squat. Detect joints from a video frame or mark the hip, knee and ankle on the same leg.</p>
-<section><h2>Choose a frame</h2><button id="sample">Use practice diagram</button> <label for="clip">or choose a local video</label> <input id="clip" type="file" accept="video/*">
-<div id="player" hidden><video controls playsinline></video><button id="capture">Use current frame</button><p id="video-status" role="status"></p></div></section>
-<section><h2 id="title">Practice diagram</h2><canvas width="640" height="400" aria-label="Frame for reviewing joint positions"></canvas><p class="review-status"><span id="spinner" aria-hidden="true" hidden></span><span id="status" role="status"></span></p><button id="manual" hidden>Mark manually</button><button id="reset">Clear markers</button></section>
-</main><script type="module" src="/app.mjs"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>RepRight | Squat review</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>Rep<span>Right</span></header>
+  <main>
+    <h1>Squat review</h1>
+    <p>Review a frame from a local video or use the practice diagram. A side view works best for measuring the shoulder, hip, knee, and ankle on the same side.</p>
+    <section>
+      <h2>Choose a frame</h2>
+      <button id="sample" type="button">Use practice diagram</button>
+      <label for="clip">or choose a local video</label>
+      <input id="clip" type="file" accept="video/*">
+      <div id="player" hidden>
+        <div class="review-settings">
+          <div>
+            <label for="exercise">Squat variation</label>
+            <select id="exercise">
+              <option value="bodyweight">Bodyweight squat</option>
+              <option value="goblet">Goblet squat</option>
+              <option value="barbell-back">Barbell back squat</option>
+              <option value="barbell-front">Barbell front squat</option>
+            </select>
+          </div>
+          <div>
+            <label for="camera-view">Camera view</label>
+            <select id="camera-view" aria-describedby="camera-hint">
+              <option value="side">Side view</option>
+              <option value="front">Front view</option>
+              <option value="oblique">45° view</option>
+            </select>
+          </div>
+        </div>
+        <p id="camera-hint">Camera view is based solely on your selection. Choose the view that matches the recording.</p>
+        <video controls playsinline></video>
+        <button id="capture" type="button">Use current frame</button>
+        <p id="video-status" role="status"></p>
+      </div>
+    </section>
+    <section>
+      <h2 id="title">Practice diagram</h2>
+      <canvas width="640" height="400" aria-label="Frame for reviewing joint positions"></canvas>
+      <p class="review-status">
+        <span id="spinner" aria-hidden="true" hidden></span>
+        <span id="status" role="status"></span>
+      </p>
+      <div class="review-actions">
+        <button id="manual" type="button" hidden>Mark manually</button>
+        <button id="reset" type="button">Clear markers</button>
+        <button id="add-shoulder" type="button" hidden>Add shoulder</button>
+      </div>
+      <div id="results" hidden>
+        <h3>Frame measurements</h3>
+        <p id="result-context"></p>
+        <p id="view-note" hidden>Measurements require a side view. You can still inspect or mark landmarks on this frame.</p>
+        <dl id="measurement-cards" class="measurement-grid">
+          <div data-measurement="kneeAngle">
+            <dt>Knee angle</dt>
+            <dd class="measurement-value"></dd>
+            <dd class="measurement-note"></dd>
+          </div>
+          <div data-measurement="hipAngle">
+            <dt>Hip angle</dt>
+            <dd class="measurement-value"></dd>
+            <dd class="measurement-note"></dd>
+          </div>
+          <div data-measurement="torsoInclination">
+            <dt>Torso inclination</dt>
+            <dd class="measurement-value"></dd>
+            <dd class="measurement-note"></dd>
+          </div>
+          <div data-measurement="estimatedDepth">
+            <dt>Estimated squat depth</dt>
+            <dd class="measurement-value"></dd>
+            <dd class="measurement-note"></dd>
+          </div>
+          <div data-measurement="hipPosition">
+            <dt>Relative hip position</dt>
+            <dd class="measurement-value"></dd>
+            <dd class="measurement-note"></dd>
+          </div>
+        </dl>
+        <div id="technique-feedback" hidden>
+          <h3>Technique Feedback</h3>
+          <ul id="feedback-items" class="feedback-list"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/app.mjs"></script>
+</body>
+</html>

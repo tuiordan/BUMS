@@ -1,5 +1,6 @@
-import { analyzeSquat } from './analysis.mjs';
 import { selectSquatLandmarks, skeletonConnections } from './pose-landmarks.mjs';
+import { analyzeSquatFrame } from './squat-measurements.mjs';
+import { generateSquatFeedback } from './squat-feedback.mjs';
 
 const get = id => document.getElementById(id);
 const canvas = document.querySelector('canvas');
@@ -10,9 +11,25 @@ const video = document.querySelector('video');
 const videoStatus = get('video-status');
 const manualButton = get('manual');
 const resetButton = get('reset');
-const joints = ['hip', 'knee', 'ankle'];
+const shoulderButton = get('add-shoulder');
+const exerciseSelect = get('exercise');
+const viewSelect = get('camera-view');
+const cards = document.querySelectorAll('[data-measurement]');
+const feedbackLabels = { positive: 'Positive', review: 'Review', info: 'Info' };
+const manualJoints = ['hip', 'knee', 'ankle'];
+const reviewConnections = [['shoulder', 'hip'], ['hip', 'knee'], ['knee', 'ankle']];
+const measurementNotes = {
+  kneeAngle: 'Interior angle at the knee.',
+  hipAngle: 'Interior angle from the shoulder through the hip to the knee.',
+  torsoInclination: 'Angle from image vertical. 0° is upright.',
+  estimatedDepth: 'Vertical hip–knee gap as a percentage of projected thigh length.',
+  hipPosition: 'Hip landmark height relative to the knee in this frame.'
+};
 
-let points = [];
+let manualPoints = {};
+let markingShoulder = false;
+let practice = true;
+let trackedFrame;
 let videoUrl;
 let automatic = false;
 let manualNotice = '';
@@ -26,45 +43,153 @@ function setStatus(message, processing = false) {
   get('status').textContent = message;
 }
 
-function drawDots(jointPoints, radius, color) {
-  ctx.fillStyle = color;
-  for (const { x, y } of jointPoints) {
+function drawSkeleton(points, connections, highlighted = false) {
+  const unit = Math.max(1, canvas.width / 640);
+  ctx.lineWidth = (highlighted ? 4 : 3) * unit;
+  ctx.strokeStyle = highlighted ? '#c4ff64' : '#a8cf82';
+  ctx.beginPath();
+  for (const [from, to] of connections) {
+    const start = points[from];
+    const end = points[to];
+    if (!start || !end) continue;
+    ctx.moveTo(start.x, start.y);
+    ctx.lineTo(end.x, end.y);
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = highlighted ? '#b7ff4e' : '#a8cf82';
+  const radius = (highlighted ? 7 : 5) * unit;
+  for (const point of Object.values(points)) {
+    if (!point) continue;
     ctx.beginPath();
-    ctx.arc(x, y, radius, 0, 2 * Math.PI);
+    ctx.arc(point.x, point.y, radius, 0, 2 * Math.PI);
     ctx.fill();
   }
 }
 
-function drawLeg(legPoints) {
-  const unit = Math.max(1, canvas.width / 640);
-  ctx.lineWidth = 4 * unit;
-  ctx.strokeStyle = '#c4ff64';
-  ctx.beginPath();
-  legPoints.forEach(({ x, y }, index) => index ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-  ctx.stroke();
-  drawDots(legPoints, 7 * unit, '#b7ff4e');
+function sidePoints(landmarks, side) {
+  return {
+    shoulder: landmarks[`${side}Shoulder`],
+    hip: landmarks[`${side}Hip`],
+    knee: landmarks[`${side}Knee`],
+    ankle: landmarks[`${side}Ankle`]
+  };
+}
+
+function reviewFrame(source, candidates, preferredSide) {
+  return analyzeSquatFrame({
+    width: frame.width,
+    height: frame.height,
+    exercise: practice ? 'bodyweight' : exerciseSelect.value,
+    view: practice ? 'side' : viewSelect.value,
+    source,
+    candidates,
+    preferredSide
+  });
+}
+
+function unavailableMessage(metric, source) {
+  switch (metric.reason) {
+    case 'missing-landmark':
+      return source === 'manual'
+        ? `Add a ${metric.joint} mark.`
+        : `The ${metric.joint} is missing or unclear.`;
+    case 'invalid-landmark':
+      return `The ${metric.joint} position is invalid.`;
+    case 'out-of-frame':
+      return `The ${metric.joint} is outside the frame.`;
+    case 'short-segment':
+      return `The ${metric.joints.join(' and ')} positions are too close together.`;
+    case 'inverted-torso':
+      return 'The shoulder is below the hip in this frame.';
+    case 'invalid-frame':
+      return 'The source frame dimensions are invalid.';
+    case 'side-view-required':
+      return 'Select a side view to use this measurement.';
+  }
+}
+
+function formatMeasurement({ value, unit }) {
+  if (unit === 'degrees') return `${Math.round(value)}°`;
+  if (unit === 'position') return `${value[0].toUpperCase()}${value.slice(1)} knee`;
+  if (value === 0) return '0%';
+
+  const magnitude = Math.abs(value);
+  const amount = magnitude < 0.1 ? '<0.1' : magnitude.toFixed(1);
+  return `${amount}% ${value > 0 ? 'below' : 'above'}`;
+}
+
+function renderFeedback(result) {
+  const feedback = generateSquatFeedback(result);
+  get('technique-feedback').hidden = feedback.length === 0;
+  get('feedback-items').replaceChildren(...feedback.map(({ topic, tone, text }) => {
+    const item = document.createElement('li');
+    item.dataset.tone = tone;
+
+    const indicator = document.createElement('span');
+    indicator.className = 'feedback-indicator';
+    indicator.textContent = feedbackLabels[tone];
+
+    const heading = document.createElement('strong');
+    heading.textContent = topic;
+
+    const message = document.createElement('p');
+    message.textContent = text;
+    item.append(indicator, heading, message);
+    return item;
+  }));
+}
+
+function renderResults(result) {
+  const { view, source, measurements } = result;
+  get('results').hidden = false;
+  const sideView = view === 'side';
+  get('measurement-cards').hidden = !sideView;
+  get('view-note').hidden = sideView;
+  get('result-context').textContent = practice
+    ? 'Side-view practice'
+    : `${exerciseSelect.selectedOptions[0].textContent} · ${viewSelect.selectedOptions[0].textContent}`;
+
+  for (const card of cards) {
+    const name = card.dataset.measurement;
+    const metric = measurements[name];
+    card.querySelector('.measurement-value').textContent = metric.available
+      ? formatMeasurement(metric)
+      : 'Unavailable';
+    card.querySelector('.measurement-note').textContent = metric.available
+      ? measurementNotes[name]
+      : unavailableMessage(metric, source);
+  }
+  renderFeedback(result);
+}
+
+function nextManualJoint() {
+  return manualJoints.find(joint => !manualPoints[joint]);
 }
 
 function drawManual() {
   ctx.drawImage(frame, 0, 0);
-  drawLeg(points);
-  if (points.length < 3) {
-    setStatus(`${manualNotice}Click the ${joints[points.length]} on the frame.`);
+  drawSkeleton(manualPoints, reviewConnections, true);
+  const next = nextManualJoint();
+  shoulderButton.hidden = Boolean(next || manualPoints.shoulder);
+  shoulderButton.disabled = markingShoulder;
+  canvas.classList.toggle('manual-marking', Boolean(next || markingShoulder));
+  if (next) {
+    get('results').hidden = true;
+    setStatus(`${manualNotice}Click the ${next} on the frame.`);
     return;
   }
-  try {
-    const { angle, position } = analyzeSquat(...points);
-    setStatus(`Knee angle: ${angle}°. Your marked hip is ${position} your marked knee in this frame.`);
-  } catch (error) {
-    setStatus(`${error.message} Clear markers to try again.`);
-  }
+
+  renderResults(reviewFrame('manual', [{ side: null, points: manualPoints }]));
+  setStatus(markingShoulder ? 'Click the shoulder on the same side.' : 'Manually marked frame.');
 }
 
 function useManual(message = '') {
   automatic = false;
+  trackedFrame = undefined;
   manualNotice = message ? `${message} ` : '';
-  points = [];
-  canvas.classList.add('manual-marking');
+  manualPoints = {};
+  markingShoulder = false;
   manualButton.hidden = true;
   resetButton.hidden = false;
   drawManual();
@@ -72,42 +197,34 @@ function useManual(message = '') {
 
 function showAutomaticPose(pose) {
   if (!pose?.length) {
-    useManual('No person was detected in this frame.');
+    useManual('No person was detected in this frame. Keep the person in frame with good lighting.');
     return;
   }
 
-  const { landmarks, leg } = selectSquatLandmarks(pose, frame.width, frame.height);
-  if (!leg) {
-    useManual('Automatic detection could not see the hip, knee, and ankle clearly on the same leg.');
-    return;
-  }
+  trackedFrame = selectSquatLandmarks(pose, frame.width, frame.height);
+  drawAutomatic(true);
+}
 
-  let measurement;
-  try {
-    measurement = analyzeSquat(...leg.points);
-  } catch {
-    useManual('Automatic detection could not distinguish the joint positions.');
+function drawAutomatic(fallbackWhenEmpty = false) {
+  if (!trackedFrame) return;
+  const { landmarks, leg } = trackedFrame;
+  const candidates = ['left', 'right'].map(side => ({ side, points: sidePoints(landmarks, side) }));
+  const result = reviewFrame('automatic', candidates, leg?.side);
+  const noMeasurements = Object.values(result.measurements).every(metric => !metric.available);
+  if (!Object.keys(landmarks).length || (fallbackWhenEmpty && result.view === 'side' && noMeasurements)) {
+    useManual('Automatic detection could not find enough clear joint positions. Keep the joints in frame with good lighting.');
     return;
   }
 
   ctx.drawImage(frame, 0, 0);
-  const unit = Math.max(1, canvas.width / 640);
-  ctx.lineWidth = 3 * unit;
-  ctx.strokeStyle = '#a8cf82';
-  ctx.beginPath();
-  for (const [from, to] of skeletonConnections) {
-    const start = landmarks[from];
-    const end = landmarks[to];
-    if (!start || !end) continue;
-    ctx.moveTo(start.x, start.y);
-    ctx.lineTo(end.x, end.y);
+  drawSkeleton(landmarks, skeletonConnections);
+  if (result.side && !noMeasurements) {
+    drawSkeleton(sidePoints(landmarks, result.side), reviewConnections, true);
+    setStatus(`Automatic estimate (${result.side} side).`);
+  } else {
+    setStatus('Automatically detected landmarks.');
   }
-  ctx.stroke();
-  drawDots(Object.values(landmarks), 5 * unit, '#a8cf82');
-  drawLeg(leg.points);
-
-  const { angle, position } = measurement;
-  setStatus(`Automatic estimate (${leg.side} leg). Knee angle: ${angle}°. The detected hip is ${position} the knee in this frame.`);
+  renderResults(result);
 }
 
 function isCurrentCapture(id) {
@@ -177,6 +294,7 @@ async function detectCurrentFrame() {
 
 function useFrame(title, detectPose = false) {
   frameId += 1;
+  practice = !detectPose;
   canvas.width = frame.width;
   canvas.height = frame.height;
   get('title').textContent = title;
@@ -186,9 +304,12 @@ function useFrame(title, detectPose = false) {
   }
 
   automatic = true;
+  trackedFrame = undefined;
   canvas.classList.remove('manual-marking');
   manualButton.hidden = false;
   resetButton.hidden = true;
+  shoulderButton.hidden = true;
+  get('results').hidden = true;
   ctx.drawImage(frame, 0, 0);
   setStatus('Preparing automatic pose detection…', true);
   detectCurrentFrame();
@@ -218,14 +339,31 @@ function sample() {
   useFrame('Practice diagram');
 }
 canvas.onclick = e => {
-  if (automatic || points.length === 3) return;
+  if (automatic) return;
+  const joint = markingShoulder ? 'shoulder' : nextManualJoint();
+  if (!joint) return;
   const rect = canvas.getBoundingClientRect();
-  points.push({x:(e.clientX-rect.left)*canvas.width/rect.width, y:(e.clientY-rect.top)*canvas.height/rect.height});
+  manualPoints[joint] = {
+    x: (e.clientX - rect.left) * canvas.width / rect.width,
+    y: (e.clientY - rect.top) * canvas.height / rect.height
+  };
+  markingShoulder = false;
   drawManual();
 };
 get('sample').onclick = () => { video.pause(); sample(); };
 manualButton.onclick = () => useManual();
 resetButton.onclick = () => useManual();
+shoulderButton.onclick = () => {
+  markingShoulder = true;
+  drawManual();
+};
+for (const select of [exerciseSelect, viewSelect]) {
+  select.onchange = () => {
+    if (practice) return;
+    if (automatic) drawAutomatic();
+    else drawManual();
+  };
+}
 get('clip').onchange = e => {
   const file = e.target.files[0];
   if (!file) return;

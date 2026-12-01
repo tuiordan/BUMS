@@ -6,12 +6,12 @@ ADD --chmod=644 --checksum=sha256:59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddb
 
 FROM node:22-alpine AS base
 WORKDIR /app
-COPY analysis.mjs pose-landmarks.mjs ./
+COPY analysis.mjs pose-landmarks.mjs squat-measurements.mjs squat-feedback.mjs ./
 USER node
 
 FROM base AS tests
-COPY analysis.test.mjs pose-landmarks.test.mjs ./
-CMD ["node", "--test", "analysis.test.mjs", "pose-landmarks.test.mjs"]
+COPY analysis.test.mjs pose-landmarks.test.mjs squat-measurements.test.mjs squat-feedback.test.mjs ./
+CMD ["node", "--test", "analysis.test.mjs", "pose-landmarks.test.mjs", "squat-measurements.test.mjs", "squat-feedback.test.mjs"]
 
 FROM base AS app
 COPY index.html style.css app.mjs pose.mjs server.mjs ./
