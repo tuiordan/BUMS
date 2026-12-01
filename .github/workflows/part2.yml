@@ -12,6 +12,18 @@ jobs:
           docker compose up --build -d app
           curl --fail --retry 10 --retry-all-errors --retry-delay 1 --max-time 3 -o /tmp/repright-home.html http://127.0.0.1:8080/
           grep -F 'Squat review' /tmp/repright-home.html
+      - name: Verify locally served pose assets
+        run: |
+          check_asset() {
+            curl --fail --silent --show-error --max-time 20 --output /dev/null \
+              --write-out '%{content_type}\n' "http://127.0.0.1:8080$1" | grep -Fx "$2"
+          }
+          check_asset /pose.mjs text/javascript
+          check_asset /pose-landmarks.mjs text/javascript
+          check_asset /vendor/mediapipe/vision_bundle.mjs text/javascript
+          check_asset /vendor/mediapipe/wasm/vision_wasm_module_internal.js text/javascript
+          check_asset /vendor/mediapipe/wasm/vision_wasm_module_internal.wasm application/wasm
+          check_asset /vendor/mediapipe/pose_landmarker_lite.task application/octet-stream
       - name: Run the unit tests in their own container
         run: docker compose run --build --rm tests
       - name: Stop containers

@@ -1,0 +1,7 @@
+{
+  "name": "repright-prototype",
+  "private": true,
+  "dependencies": {
+    "@mediapipe/tasks-vision": "1.2.3"
+  }
+}
