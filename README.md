@@ -1,112 +1,54 @@
-# RepRight | Squat review prototype
+# RepRight
 
-Team BUMS · CS400 · Software Engineering Assignment 3
+**Final SEA 3 submission · CS400 Software Design and Development**
 
-RepRight reviews one squat frame at a time. Choose a local video, select a squat variation and camera view, and capture a frame. The browser detects landmarks and draws a skeleton. Side-view frames can show knee angle, hip angle, torso inclination, estimated squat depth, and relative hip position. You can also mark the joints on the video frame or practice diagram. Video and landmarks stay in the browser.
+Team BUMS — Sam Safly (project manager), Tudor Iordan, and Ezekiel Opie.
 
-## Run from a fresh checkout
+RepRight is a browser-based squat review tool. Choose a local video, pause at the bottom of a squat, and capture one frame for joint measurements and personalized technique feedback. The final project version is on `main`.
 
-Start Docker Desktop or Docker Engine with Docker Compose v2.
+## Run and test with Docker
 
-The first build requires an internet connection to download the Node base image, the pinned MediaPipe browser SDK, and the Pose Landmarker Lite model. All required dependencies and model assets are packaged inside Docker. No additional software dependencies need to be installed on the host machine.
-
-Clone the repository and enter its root folder:
+Start Docker Desktop or Docker Engine with Docker Compose v2. The first build needs internet access to download the Node.js image, pinned MediaPipe SDK, and pose model. Once built, the app can analyze frames offline.
 
 ```sh
-git clone https://github.com/tuiordan/BUMS.git
+git clone --branch main https://github.com/tuiordan/BUMS.git
 cd BUMS
-```
-
-If your current checkout contains the feature you want to review, build from that checkout. To run the latest merged version, update your local main branch:
-
-```sh
-git switch main
-git pull origin main
-```
-
-From the root folder containing `compose.yaml`, build and start the application:
-
-```sh
 docker compose up --build -d app
 ```
 
-Open [http://localhost:8080](http://localhost:8080) in your browser.
+Open [http://localhost:8080](http://localhost:8080) in a recent Chrome or Edge browser with WebAssembly and WebGL 2 support. To start a previously built image offline, run `docker compose up -d app`.
 
-A recent version of Google Chrome or Microsoft Edge with WebAssembly and WebGL 2 support is recommended for automatic pose detection. Manual landmark selection remains available if automatic detection cannot run.
-
-Once the Docker image has been built, the application can analyze video frames without an internet connection.
-
-To start a previously built image while offline, run:
-
-```sh
-docker compose up -d app
-```
-
-## Walk through the prototype
-
-1. On the practice diagram, click the centers of the three white dots in hip, knee, ankle order. Expect approximately **90°**, **Level with knee**, and **0%** depth. Click **Clear markers** to start again.
-2. Choose a browser-compatible video. Select bodyweight, goblet, barbell back, or barbell front squat, and choose side, front, or 45° view. Camera view is based solely on your selection. A level side view with one person's shoulder, hip, knee, and ankle in frame works best for measurements.
-3. Pause the video and click **Use current frame**. The first capture loads the model and shows a spinner. RepRight draws detected joints, including visible heels and forefeet, and highlights the measured side when measurements are available. Try a standing frame and a frame near the bottom of the squat.
-4. Change the exercise or camera selection with a frame captured. The review updates from the existing points. **Front view** and **45° view** show the overlay and marking controls. Select **Side view** to see the measurement cards.
-5. Click **Mark manually** and mark the hip, knee, and ankle on one visible side. The three marks are enough for the original measurements and depth. Click **Add shoulder** and mark the shoulder on that side to add hip angle and torso inclination. **Clear markers** resets all marks. Seek and capture again to run automatic detection on a new frame.
-6. Try an empty or cropped frame. Each side-view card reports why its measurement is unavailable. If automatic detection fails or cannot find enough usable joints for side-view measurements, RepRight opens manual marking on the same frame. **Use practice diagram** returns to the sample and preserves your video settings.
-
-## What the measurements mean
-
-- **Knee angle** is the interior hip–knee–ankle angle. **Relative hip position** compares the two landmarks' vertical positions in the frame.
-- **Hip angle** is the projected interior shoulder–hip–knee angle. A straight configuration reads 180°.
-- **Torso inclination** measures the shoulder–hip line relative to image vertical. Upright is 0° and horizontal is 90°. A shoulder below the hip makes this reading unavailable.
-- **Estimated squat depth** is the hip–knee vertical gap divided by the projected thigh length. It is expressed as a percentage above or below the knee. Equal landmark heights display 0%. A nonzero gap smaller than 0.1% preserves the direction with a **<0.1% above** or **<0.1% below** reading.
-
-Measurements use original frame pixels and describe one person's projected pose in one frame. Camera tilt, viewing angle, perspective, occlusion, and landmark placement can affect the values. MediaPipe visibility filters unclear points and does not quantify measurement accuracy. The same side-view geometry applies to all four squat variations. The depth estimate uses projected landmark centers and provides a descriptive comparison for the captured frame.
-
-## Technique Feedback
-
-Capture the deepest point of your squat from the side. **Technique Feedback** assumes a goal of approximately parallel or deeper. The **Main Recommendation** prioritizes depth when the hips finish above the target range. Knee and hip angles help determine how to reach it. Torso tilt becomes the priority when it warrants review and depth gives no higher-priority cue. The recommendation appears when the frame supports a practical next step. Green marks a favorable observation, amber marks an area to review, and gray marks unavailable information.
-
-The [feedback module](application/squat-feedback.mjs) keeps all cutoffs in `coachingHeuristics`.
-
-- **Depth** uses the signed vertical hip–knee gap as a percentage of projected thigh length. More than 10% below knee level is good depth. Within 10% in either direction is approximately parallel. More than 10% through 30% above is slightly shallow. More than 30% above is shallow.
-- **Knee and hip angles** use the measured interior angles. Below 90° is deep for either joint. Moderate goes up to and includes 110° at the knee and 120° at the hip. Larger angles indicate limited bend for this review.
-- **Torso inclination** is reviewed above 35° for barbell front, 40° for goblet, 45° for bodyweight, and 55° for barbell back squats. The back squat cue asks you to compare at a matched depth and bar placement.
-
-These provisional coaching heuristics apply to a single projected frame. Camera tilt, perspective, and landmark placement affect the cues. Feedback updates with the squat variation or manual marks. Front and 45° views retain the overlay and manual controls.
-
-## Run the unit tests
-
-From the same root folder run:
+From the same directory, run the unit tests in a separate container. The app can stay open during testing.
 
 ```sh
 docker compose run --build --rm tests
 ```
 
-Compose starts a separate one-off container running Node's test runner. The app can stay open during testing. Expect 32 passing tests. The original 21 tests cover frame geometry, landmark validation, same-side selection, and view settings. Eleven feedback tests cover threshold boundaries, combined recommendations, exercise-specific cues, incomplete landmarks, and camera-view restrictions. The tests use synthetic inputs and run independently of the browser model. The test container exits and is removed automatically.
+Expect **32 passing tests** covering geometry, landmark validation, view settings, and feedback rules. GitHub Actions runs the suite and checks that the app serves the homepage and pose assets. [Workflow](.github/workflows/part2.yml)
 
-Stop the application:
+Stop the app with `docker compose down`.
 
-```sh
-docker compose down
-```
+## Prototype walkthrough
 
-## Relationship to Part 1
+1. On the **Practice diagram**, click the white dots in hip, knee, ankle order. The cards should show about **90°**, **Level with knee**, and **0%** estimated depth. Use **Clear markers** to start again.
+2. Choose a local squat video. Select bodyweight, goblet, barbell back, or barbell front squat and choose the camera view. For measurements, use a level **Side view** with the shoulder, hip, knee, and ankle visible on the same side. Pause at the bottom of the squat and click **Use current frame**.
+3. Check the automatic skeleton, including visible heel and forefoot landmarks, and the highlighted measurement side. Read the knee and hip angles, torso inclination, estimated depth, and relative hip position. The cards explain unavailable measurements. **Technique Feedback** interprets the results for the selected variation and shows one **Main Recommendation** when a change is warranted.
+4. Click **Mark manually** to place the same three markers on the captured frame. Use **Add shoulder** to measure hip angle and torso inclination. Manual marking is also the fallback when automatic detection fails. Change the variation or view to update the review from the existing landmarks. **Front view** and **45° view** retain the overlay and marking controls.
 
-The proposed Android app extracts pose landmarks on device and sends them to an analysis service. This prototype implements local detection in the browser and passes the detected or manually marked joints to a JavaScript measurement module. Node serves the interface and model assets from Docker. The separate analysis API is a later phase.
+## Implementation and limits
 
-The prototype uses MediaPipe Tasks Vision 1.2.3 and the Pose Landmarker Lite float16 v1 model. Both are Apache 2.0 licensed. The Dockerfile pins and verifies the model downloaded from Google. [MediaPipe SDK](https://github.com/google-ai-edge/mediapipe) · [Pose Landmarker Lite model card](https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Lite) · [Apache 2.0 license](application/mediapipe-LICENSE.txt)
+The prototype uses HTML, CSS, JavaScript, and Canvas. Node.js 22 serves the app from Docker Compose. A browser worker runs MediaPipe Pose Landmarker Lite with WebAssembly, and JavaScript calculates the measurements and feedback. Video and landmark data stay in the browser.
 
-## Team workflow
+RepRight measures one person in one captured frame. The camera view comes from the user's selection, and measurements and technique feedback are available for side views. The angles describe a 2D projection and depend on camera placement, lighting, visibility, and marker placement. Estimated depth is the vertical hip–knee gap as a percentage of projected thigh length. Feedback assumes the deepest frame and a goal of approximately parallel or deeper. The configurable thresholds are provisional coaching cues. [Feedback rules](application/squat-feedback.mjs)
 
-Each teammate creates a branch for their own work. Start from the current team branch, then run the following commands, substituting your branch name, the files you changed and your actual journal details.
+The **proposed production architecture** calls for a native Android client with on-device pose detection, a Java Spring Boot REST API and Analysis Service, and containerized AWS services with MySQL, S3, and RabbitMQ. [Architecture overview](Website/architectural_design/index.html)
 
-```sh
-git switch -c feature/your-change
-# Make and check your change before staging it.
-git add --patch
-# For a new file, use git add followed by its path.
-git commit -m "YYYY-MM-DD | Your name | What you changed and verified | Actual time spent"
-git push -u origin HEAD
-```
+## Project deliverables
 
-On GitHub, open a pull request from your branch into `main`. Describe your change and the command you ran to check it. Have a teammate review and merge it, retaining the journal entries in the merged history. After merging, a teammate can follow the fresh-checkout steps above and run the test container.
+- **SEA 1** · [Product idea](Website/README.md) · [Product pitch video](Website/videos/repright-pitch.mp4)
+- **SEA 2** · [Design artifacts](Website/design_artifacts.html) · [Design walkthrough video](Website/videos/Repright_Design_Artifacts.mp4)
+- **SEA 3 design** · [Layered model](Website/architectural_design/layered_architecture.html) · [Component interactions](Website/architectural_design/component_interactions.html) · [Design principles](Website/architectural_design/design_principles.html) · [Distribution architecture](Website/architectural_design/distribution_architecture.html) · [Containerization](Website/architectural_design/containerization.html) · [Technology choices](Website/architectural_design/technology_choices.html)
 
-The RepRight Part 2 GitHub Actions check builds the app, verifies the homepage and locally served modules and pose assets, and runs the full unit test suite in the separate test container on pushes and pull requests.
+## Third-party licensing
+
+MediaPipe Tasks Vision 1.2.3 and the Pose Landmarker Lite float16 v1 model are licensed under Apache 2.0. The Docker build pins the SDK and verifies the model checksum. [MediaPipe SDK](https://github.com/google-ai-edge/mediapipe) · [Model card](https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Lite) · [Bundled Apache 2.0 license](application/mediapipe-LICENSE.txt)
