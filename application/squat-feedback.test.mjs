@@ -1,106 +1,122 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateSquatFeedback } from './squat-feedback.mjs';
+import { coachingHeuristics, generateSquatFeedback } from './squat-feedback.mjs';
 
 const measure = value => ({ available: true, value });
 const missingJoint = joint => ({ available: false, reason: 'missing-landmark', joint });
-const complete = {
-  kneeAngle: measure(110),
-  hipAngle: measure(120),
+const bottom = {
+  kneeAngle: measure(65),
+  hipAngle: measure(85),
   torsoInclination: measure(25),
   estimatedDepth: measure(20),
   hipPosition: measure('below')
 };
 
-function review(measurements = complete, options = {}) {
-  return generateSquatFeedback({ view: 'side', exercise: 'bodyweight', source: 'automatic', measurements, ...options });
+function review(measurements = bottom, options = {}, heuristics = coachingHeuristics) {
+  return generateSquatFeedback({ view: 'side', exercise: 'bodyweight', source: 'automatic', measurements, ...options }, heuristics);
 }
 
 const byTopic = (feedback, topic) => feedback.find(item => item.topic === topic);
 
-test('reports projected bend from straight and valid zero-valued angles deterministically', () => {
-  const feedback = review({ ...complete, torsoInclination: measure(0) });
-  assert.deepEqual(feedback, review({ ...complete, torsoInclination: measure(0) }));
-  assert.match(byTopic(feedback, 'Knee bend').text, /70°.*intended bottom position/);
-  assert.match(byTopic(feedback, 'Hip bend').text, /60°.*hips and knees/);
-  assert.match(byTopic(feedback, 'Torso inclination').text, /0° from image vertical/);
-  assert.match(byTopic(review({ ...complete, kneeAngle: measure(180) }), 'Knee bend').text, /0° of knee bend/);
-});
-
-test('changes the torso comparison cue for each variation without grading lean', () => {
-  const cues = {
-    bodyweight: /arms in the same position/,
-    goblet: /weight in the same position at your chest/,
-    'barbell-back': /same back-rack bar placement/,
-    'barbell-front': /consistent front-rack position/
-  };
-
-  for (const [exercise, cue] of Object.entries(cues)) {
-    const feedback = review({ ...complete, torsoInclination: measure(65) }, { exercise });
-    const torso = byTopic(feedback, 'Torso inclination');
-    assert.equal(torso.tone, 'info');
-    assert.match(torso.text, /65° from image vertical/);
-    assert.match(torso.text, cue);
+test('describes knee and hip flexion using unrounded angles and inclusive band boundaries', () => {
+  for (const [angle, band] of [[180, 'Shallow'], [120.1, 'Shallow'], [120, 'Moderate'], [70.1, 'Moderate'], [70, 'Deep']]) {
+    const feedback = review({ ...bottom, kneeAngle: measure(angle), hipAngle: measure(angle) });
+    assert.equal(byTopic(feedback, 'Knee bend').text, `${band} knee bend.`);
+    assert.equal(byTopic(feedback, 'Hip bend').text, `${band} hip flexion at the bottom.`);
+    assert.equal(byTopic(feedback, 'Landmark quality'), undefined);
   }
 });
 
-test('compares depth with the intended range for above, level, and below-knee hip positions', () => {
-  for (const [position, depth, tone, cue] of [
-    ['above', -20, 'review', /If you intended/],
-    ['level with', 0, 'positive', /If that was your target/],
-    ['below', 20, 'info', /range you intended/]
+test('considers hip height before suggesting more knee bend', () => {
+  const shallow = { ...bottom, kneeAngle: measure(165) };
+  const above = { hipPosition: measure('above'), estimatedDepth: measure(-30) };
+  const cue = byTopic(review({ ...shallow, ...above }), 'Knee bend');
+  assert.equal(cue.tone, 'review');
+  assert.match(cue.text, /more if you want more depth/);
+  assert.equal(byTopic(review(shallow), 'Knee bend').tone, 'info');
+  assert.equal(byTopic(review({ ...bottom, ...above }), 'Knee bend').text, 'Deep knee bend. Use hip height to check depth.');
+});
+
+test('uses the specified depth wording and colors for all three hip positions', () => {
+  for (const [position, depth, tone, text] of [
+    ['below', 20, 'positive', 'Good depth. Your hips reach below knee level.'],
+    ['level with', 0, 'info', 'Your hips reach approximately parallel.'],
+    ['above', -30, 'review', 'Your hips remain above knee level. Try lowering slightly further if your intended range of motion and mobility allow.']
   ]) {
-    const feedback = review({ ...complete, hipPosition: measure(position), estimatedDepth: measure(depth) });
-    const item = byTopic(feedback, 'Squat depth');
-    assert.equal(item.tone, tone);
-    assert.ok(item.text.includes(`${position} the knee`));
-    assert.match(item.text, cue);
+    const feedback = review({ ...bottom, hipPosition: measure(position), estimatedDepth: measure(depth) });
+    assert.deepEqual(byTopic(feedback, 'Squat depth'), { topic: 'Squat depth', tone, text });
   }
 });
 
-test('recognizes a complete frame as a usable reference without issuing a form grade', () => {
-  const quality = byTopic(review(), 'Landmark quality');
-  assert.equal(quality.tone, 'positive');
-  assert.match(quality.text, /All five measurements are available.*same angle/);
+test('uses variation-specific torso cues and reserves chest cues for bent front or goblet frames', () => {
+  const neutralNotes = {
+    bodyweight: /stance, balance demands, and body proportions/,
+    goblet: /Goblet squats generally favor a more upright torso/,
+    'barbell-back': /especially with a low bar/,
+    'barbell-front': /Front squats generally favor a more upright torso/
+  };
+  for (const [exercise, note] of Object.entries(neutralNotes)) {
+    const standing = { ...bottom, kneeAngle: measure(172), torsoInclination: measure(50) };
+    const upright = review({ ...bottom, torsoInclination: measure(0) }, { exercise });
+    assert.match(byTopic(upright, 'Torso inclination').text, note);
+    assert.equal(byTopic(review(standing, { exercise }), 'Torso inclination').tone, 'info');
+
+    const pronounced = { ...bottom, torsoInclination: measure(40) };
+    const torso = byTopic(review(pronounced, { exercise }), 'Torso inclination');
+    if (exercise === 'goblet' || exercise === 'barbell-front') {
+      assert.equal(torso.tone, 'review');
+      assert.equal(torso.text, 'Try keeping your chest more upright.');
+    } else {
+      assert.equal(torso.tone, 'info');
+      assert.match(torso.text, note);
+    }
+  }
 });
 
-test('keeps knee and depth feedback when automatic shoulder landmarks are missing', () => {
+test('allows the provisional flexion bands and torso review angles to be configured', () => {
+  const heuristics = { flexion: { moderateFrom: 55, deepFrom: 105 }, torsoReviewFrom: { goblet: 35 } };
+  const measurements = { ...bottom, kneeAngle: measure(123), torsoInclination: measure(36) };
+  const feedback = review(measurements, { exercise: 'goblet' }, heuristics);
+  assert.equal(byTopic(feedback, 'Knee bend').text, 'Moderate knee bend.');
+  assert.equal(byTopic(feedback, 'Torso inclination').tone, 'review');
+  assert.equal(byTopic(review(measurements, { exercise: 'goblet' }), 'Torso inclination').tone, 'info');
+});
+
+test('marks only the affected measurements unavailable and gives one automatic landmark cue', () => {
   const feedback = review({
-    ...complete, hipAngle: missingJoint('shoulder'), torsoInclination: missingJoint('shoulder')
+    ...bottom, hipAngle: missingJoint('shoulder'), torsoInclination: missingJoint('shoulder')
   });
-  assert.deepEqual(feedback.map(item => item.topic), ['Knee bend', 'Squat depth', 'Landmark quality']);
-  const quality = byTopic(feedback, 'Landmark quality');
-  assert.equal(quality.tone, 'review');
-  assert.match(quality.text, /level, well-lit side view/);
+  assert.equal(byTopic(feedback, 'Knee bend').tone, 'info');
+  assert.equal(byTopic(feedback, 'Squat depth').tone, 'positive');
+  assert.deepEqual(feedback.filter(item => item.tone === 'unavailable').map(item => item.topic),
+    ['Hip bend', 'Torso inclination']);
+  assert.equal(feedback.filter(item => item.topic === 'Landmark quality').length, 1);
+  assert.match(byTopic(feedback, 'Landmark quality').text, /well-lit side view/);
 });
 
-test('keeps hip and torso feedback without an ankle and emits only a quality cue without measurements', () => {
-  const feedback = review({ ...complete, kneeAngle: missingJoint('ankle') });
-  assert.deepEqual(feedback.map(item => item.topic), ['Hip bend', 'Torso inclination', 'Squat depth', 'Landmark quality']);
-  assert.deepEqual(review({}).map(item => item.topic), ['Landmark quality']);
-});
-
-test('suggests the optional shoulder when only manual shoulder measurements are unavailable', () => {
-  const feedback = review({
-    ...complete, hipAngle: missingJoint('shoulder'), torsoInclination: missingJoint('shoulder')
+test('adapts the landmark cue for manual omissions and inverted torso points', () => {
+  const manual = review({
+    ...bottom, hipAngle: missingJoint('shoulder'), torsoInclination: missingJoint('shoulder')
   }, { source: 'manual' });
-  assert.deepEqual(byTopic(feedback, 'Landmark quality'), {
-    topic: 'Landmark quality', tone: 'info',
-    text: 'Add a shoulder mark on the same side to review hip bend and torso tilt.'
-  });
-  const invalid = review({ ...complete, kneeAngle: { available: false, reason: 'short-segment' } }, { source: 'manual' });
-  assert.match(byTopic(invalid, 'Landmark quality').text, /distinct, visible joint center/);
+  assert.equal(byTopic(manual, 'Landmark quality').text, 'Mark the shoulder on the same side.');
+
+  const inverted = review({ ...bottom, torsoInclination: { available: false, reason: 'inverted-torso' } });
+  assert.equal(byTopic(inverted, 'Torso inclination').tone, 'unavailable');
+  assert.match(byTopic(inverted, 'Landmark quality').text, /shoulder and hip positions/);
 });
 
-test('withholds torso feedback and describes what to check when the torso is inverted', () => {
-  const feedback = review({ ...complete, torsoInclination: { available: false, reason: 'inverted-torso' } });
-  assert.equal(byTopic(feedback, 'Torso inclination'), undefined);
-  assert.match(byTopic(feedback, 'Landmark quality').text, /shoulder and hip positions/);
+test('keeps valid hip feedback and withholds chest cues without a usable knee angle', () => {
+  const feedback = review({ ...bottom, kneeAngle: missingJoint('ankle'), torsoInclination: measure(55) }, { exercise: 'goblet' });
+  assert.equal(byTopic(feedback, 'Knee bend').tone, 'unavailable');
+  assert.equal(byTopic(feedback, 'Hip bend').tone, 'info');
+  assert.equal(byTopic(feedback, 'Torso inclination').tone, 'info');
+  assert.equal(review({}).filter(item => item.tone === 'unavailable').length, 4);
+  assert.equal(byTopic(review({ ...bottom, estimatedDepth: measure(NaN) }), 'Squat depth').tone, 'unavailable');
 });
 
-test('withholds all technique feedback for front and 45-degree views', () => {
+test('withholds technique feedback for front and 45-degree views', () => {
   for (const view of ['front', 'oblique']) {
-    assert.deepEqual(review(complete, { view }), []);
+    assert.deepEqual(review(bottom, { view }), []);
     assert.deepEqual(review({}, { view }), []);
   }
 });

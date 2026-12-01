@@ -15,7 +15,7 @@ const shoulderButton = get('add-shoulder');
 const exerciseSelect = get('exercise');
 const viewSelect = get('camera-view');
 const cards = document.querySelectorAll('[data-measurement]');
-const feedbackLabels = { positive: 'Positive', review: 'Review', info: 'Info' };
+const feedbackLabels = { positive: 'Positive', review: 'Review', info: 'Neutral', unavailable: 'Unavailable' };
 const manualJoints = ['hip', 'knee', 'ankle'];
 const reviewConnections = [['shoulder', 'hip'], ['hip', 'knee'], ['knee', 'ankle']];
 const measurementNotes = {
@@ -133,9 +133,12 @@ function renderFeedback(result) {
     const heading = document.createElement('strong');
     heading.textContent = topic;
 
-    const message = document.createElement('p');
-    message.textContent = text;
-    item.append(indicator, heading, message);
+    item.append(indicator, heading);
+    if (text) {
+      const message = document.createElement('p');
+      message.textContent = text;
+      item.append(message);
+    }
     return item;
   }));
 }

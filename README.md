@@ -62,9 +62,11 @@ Measurements use original frame pixels and describe one person's projected pose 
 
 ## Technique Feedback
 
-On a side-view frame, look below the measurement cards for **Technique Feedback**. It describes knee and hip bend, suggests comparing torso tilt across frames of the selected squat variation, and relates the hip position to your intended range of motion. When landmarks are unclear, it suggests a clearer camera view or manual marking. Green labels mark positive observations, amber labels mark a review cue, and blue labels provide information.
+Capture the deepest point of your squat from the side to get **Technique Feedback** below the measurement cards. Green marks a favorable observation, amber suggests a change worth trying, blue describes the frame, and gray marks an unavailable measurement. Unclear landmarks get one short setup or marking cue.
 
-The cues update when you change the squat variation or finish marking joints, including the optional shoulder. Front and 45° views show the overlay and manual controls. The feedback uses the available measurements and the above, level, or below-knee categories with no angle cutoffs. Treat the cues as prompts for reviewing a single projected frame. Compare frames captured from the same camera angle and at similar depths when reviewing torso tilt.
+Feedback updates when you change the squat variation or mark joints. Front and 45° views retain the overlay and manual controls. The deepest-point assumption applies to the captured frame, and the estimates depend on the camera and landmarks.
+
+The [feedback module](application/squat-feedback.mjs) keeps configurable, provisional coaching heuristics in `coachingHeuristics`. Knee and hip flexion are described as shallow below 60°, moderate from 60° to under 110°, and deep from 110°. These bands describe bend from straight. A goblet or barbell front squat can get an upright-chest cue at 40° or more from image vertical when the measured knee shows at least moderate bend. Bodyweight and back squat torso observations stay neutral across measured angles. Treat the cutoffs as prompts to review a projected frame.
 
 ## Run the unit tests
 
