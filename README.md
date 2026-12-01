@@ -62,11 +62,15 @@ Measurements use original frame pixels and describe one person's projected pose 
 
 ## Technique Feedback
 
-Capture the deepest point of your squat from the side to get **Technique Feedback** below the measurement cards. Green marks a favorable observation, amber suggests a change worth trying, blue describes the frame, and gray marks an unavailable measurement. Unclear landmarks get one short setup or marking cue.
+Capture the deepest point of your squat from the side. **Technique Feedback** assumes a goal of approximately parallel or deeper. The **Main Recommendation** prioritizes depth when the hips finish above the target range. Knee and hip angles help determine how to reach it. Torso tilt becomes the priority when it warrants review and depth gives no higher-priority cue. The recommendation appears when the frame supports a practical next step. Green marks a favorable observation, amber marks an area to review, and gray marks unavailable information.
 
-Feedback updates when you change the squat variation or mark joints. Front and 45° views retain the overlay and manual controls. The deepest-point assumption applies to the captured frame, and the estimates depend on the camera and landmarks.
+The [feedback module](application/squat-feedback.mjs) keeps all cutoffs in `coachingHeuristics`.
 
-The [feedback module](application/squat-feedback.mjs) keeps configurable, provisional coaching heuristics in `coachingHeuristics`. Knee and hip flexion are described as shallow below 60°, moderate from 60° to under 110°, and deep from 110°. These bands describe bend from straight. A goblet or barbell front squat can get an upright-chest cue at 40° or more from image vertical when the measured knee shows at least moderate bend. Bodyweight and back squat torso observations stay neutral across measured angles. Treat the cutoffs as prompts to review a projected frame.
+- **Depth** uses the signed vertical hip–knee gap as a percentage of projected thigh length. More than 10% below knee level is good depth. Within 10% in either direction is approximately parallel. More than 10% through 30% above is slightly shallow. More than 30% above is shallow.
+- **Knee and hip angles** use the measured interior angles. Below 90° is deep for either joint. Moderate goes up to and includes 110° at the knee and 120° at the hip. Larger angles indicate limited bend for this review.
+- **Torso inclination** is reviewed above 35° for barbell front, 40° for goblet, 45° for bodyweight, and 55° for barbell back squats. The back squat cue asks you to compare at a matched depth and bar placement.
+
+These provisional coaching heuristics apply to a single projected frame. Camera tilt, perspective, and landmark placement affect the cues. Feedback updates with the squat variation or manual marks. Front and 45° views retain the overlay and manual controls.
 
 ## Run the unit tests
 
@@ -76,7 +80,7 @@ From the same root folder run:
 docker compose run --build --rm tests
 ```
 
-Compose starts a separate one-off container running Node's test runner. The app can stay open during testing. Expect 30 passing tests. The original 21 tests cover frame geometry, landmark validation, same-side selection, and view settings. Nine feedback tests cover the observed angles and depth, exercise-specific cues, incomplete landmarks, and restrictions by camera view. The tests use synthetic inputs and run independently of the browser model. The test container exits and is removed automatically.
+Compose starts a separate one-off container running Node's test runner. The app can stay open during testing. Expect 32 passing tests. The original 21 tests cover frame geometry, landmark validation, same-side selection, and view settings. Eleven feedback tests cover threshold boundaries, combined recommendations, exercise-specific cues, incomplete landmarks, and camera-view restrictions. The tests use synthetic inputs and run independently of the browser model. The test container exits and is removed automatically.
 
 Stop the application:
 

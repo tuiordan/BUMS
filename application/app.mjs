@@ -120,9 +120,11 @@ function formatMeasurement({ value, unit }) {
 }
 
 function renderFeedback(result) {
-  const feedback = generateSquatFeedback(result);
-  get('technique-feedback').hidden = feedback.length === 0;
-  get('feedback-items').replaceChildren(...feedback.map(({ topic, tone, text }) => {
+  const { mainRecommendation, observations } = generateSquatFeedback(result);
+  get('technique-feedback').hidden = !mainRecommendation && observations.length === 0;
+  get('main-recommendation').hidden = !mainRecommendation;
+  get('recommendation-text').textContent = mainRecommendation ?? '';
+  get('feedback-items').replaceChildren(...observations.map(({ topic, tone, text }) => {
     const item = document.createElement('li');
     item.dataset.tone = tone;
 
